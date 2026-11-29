@@ -1,5 +1,246 @@
-\chapter{Solving the wave equation in 1D}
+\chapter{Solving Poisson's equation in 2D: Part II}
 
+In the last lecture we introduced a finite difference 
+discretization of the 2D Poisson equation 
+and managed to reduce the problem to a matrix equation 
+in the so-called Sylvester form. However, we 
+saw that our initial approach was flawed and led to a 
+non-convergent method due to pollution of boundary 
+conditions. In this lecture we will resolve this 
+issue and also discuss strategies for solving 
+the linear system of equations that arises 
+from our discretization.
 
-\bibliographystyle{plainnat}
-\bibliography{references}
+\section{Eliminating the boundary unknowns to obtain convergence}
+The solution to our issue with the boundary conditions 
+from last lecture is 
+to eliminate the boundary unknowns {\it before} 
+assembling the matrix equation, so that every remaining 
+equation is the discretized PDE at an unknown grid point. 
+This is quite different from our approach to solving 
+BVPs where we could impose the boundary conditions 
+directly by replacing the corresponding rows of the linear 
+system and the right hand side vector. 
+
+Let us start with the ghost points. Recall from 
+\eqref{eq:l23:ghost-elimination} that 
+the zero Neumann boundary conditions on the left and right 
+of the domain imply 
+\begin{equation*}
+     u_{m,-1} = u_{m,1}, \qquad u_{m,N+1} = u_{m,N-1},
+\end{equation*}
+and so we can simply remove the ghost points $u_{m, -1}$
+and $u_{m, N+1}$ from our entire formulation by 
+substituting these values into our centered 
+difference formulae at the nodes  $n = 0$ and $n = N$.
+This gives 
+\begin{equation*}
+    \begin{aligned}
+    \frac{1}{\Delta x^2} \left( u_{m,-1} - 2 u_{m,0} + u_{m,1} \right) 
+    &= \frac{1}{\Delta x^2} \left( - 2 u_{m,0} + 2 u_{m,1} \right), \\
+     \frac{1}{\Delta x^2} \left( u_{m,N-1} - 2 u_{m,N} + u_{m,N+1} \right) 
+    &= \frac{1}{\Delta x^2} \left( 2 u_{m,N-1} - 2 u_{m,N} \right).
+    \end{aligned}
+\end{equation*}
+That is, the ghost columns of $U$ and the ghost rows and columns 
+of $D_x$ are removed, and their contributions are folded into 
+the first and last rows of the matrix 
+\begin{equation*}
+    \tilde D_x = \frac{1}{\Delta x^2}
+    \begin{bmatrix}
+        -2 &  2 &    &        &   &   &   \\
+         1 & -2 &  1 &        &   &   &   \\
+           &  1 & -2 &  1     &   &   &   \\
+           &    & \ddots & \ddots & \ddots &   &   \\
+           &    &    &  1     & -2 & 1 &   \\
+           &    &    &        & 1 & -2 & 1 \\
+           &    &    &        &   & 2 & -2
+    \end{bmatrix} \in \R^{(N+1) \times (N+1)},
+\end{equation*}
+whose rows and columns are now indexed by $n = 0, \dots, N$. 
+
+Similarly, we eliminate the Dirichlet rows. Since $u_{0,n} = 0$ and 
+$u_{M,n} = 1$ are known, the centered differences in $y$ at the 
+nodes adjacent to the boundaries become 
+\begin{equation*}
+    \begin{aligned}
+     \frac{1}{\Delta y^2} \left( u_{0,n} - 2 u_{1,n} + u_{2,n} \right) 
+    &= \frac{1}{\Delta y^2} \left( - 2 u_{1,n} + u_{2,n} \right), \\
+     \frac{1}{\Delta y^2} \left( u_{M-2,n} - 2 u_{M-1,n} + u_{M,n} \right) 
+    &= \frac{1}{\Delta y^2} \left( u_{M-2,n} - 2 u_{M-1,n} \right) + \frac{1}{\Delta y^2}, 
+    \end{aligned}
+\end{equation*}
+where the known boundary contributions will be moved to the right 
+hand side. What remains is the matrix obtained by deleting the 
+first and last rows and columns of $D_y$, 
+\begin{equation*}
+    \tilde D_y = \frac{1}{\Delta y^2}
+    \begin{bmatrix}
+        -2 &  1 &    &        &    \\
+         1 & -2 &  1 &        &    \\
+           & \ddots & \ddots & \ddots &    \\
+           &    &  1 & -2     & 1  \\
+           &    &    &  1     & -2
+    \end{bmatrix} \in \R^{(M-1) \times (M-1)},
+\end{equation*}
+whose rows and columns are indexed by $m = 1, \dots, M-1$. 
+The remaining unknowns are then collected in the matrix 
+\begin{equation*}
+    \tilde U = (u_{m,n}), \qquad m = 1, \dots, M-1, \quad n = 0, \dots, N, 
+    \qquad \tilde U \in \R^{(M-1) \times (N+1)}. 
+\end{equation*}
+
+\subsection*{Assembling the whole system in Sylvester form}
+We can finally combine our differentiation matrices into a 
+single matrix equation that approximates the Poisson 
+equation \eqref{eq:l23:Poisson-2D}, 
+\begin{equation}\label{eq:l24:Poisson-eqn-Sylvester-form}
+    - \underbrace{\tilde D_y \tilde U}_{\approx \, \partial_{yy} u}
+    - \underbrace{\tilde U \tilde D_x^\top}_{\approx \, \partial_{xx} u} = \tilde F,
+\end{equation}
+where $\tilde F \in \R^{(M-1) \times (N+1)}$ 
+is the right hand side matrix with entries 
+\begin{equation*}
+    \tilde F_{m, n} = 
+    \begin{cases}
+        f(y_m, x_n), & m = 1, \dots, M-2, \\[2pt]
+        f(y_{M-1}, x_n) + \dfrac{1}{\Delta y^2}, & m = M-1, 
+    \end{cases}
+    \qquad n = 0, \dots, N. 
+\end{equation*}
+The extra term in the last row is the contribution of the top 
+Dirichlet value $u_{M,n} = 1$; the bottom Dirichlet value 
+$u_{0,n} = 0$ contributes nothing to the first row. For general 
+Dirichlet data $u(0,x) = g_0(x)$ and $u(1,x) = g_1(x)$ we would add 
+$g_0(x_n)/\Delta y^2$ to the first row and $g_1(x_n)/\Delta y^2$ to the 
+last row of $\tilde F$. 
+
+At this point, it is always a good idea to do some 
+sanity checks. For example, make sure that the 
+matrices and products have the correct shapes. 
+Notice that 
+\begin{equation*}
+    \tilde D_y \in \R^{(M-1) \times (M-1)}, \quad 
+    \tilde U \in \R^{(M-1) \times (N+1)} \quad \Rightarrow \quad 
+    \tilde D_y \tilde U \in \R^{(M-1) \times (N+1)},
+\end{equation*}
+and similarly 
+\begin{equation*}
+    \tilde D_x^\top \in \R^{(N+1) \times (N+1)}
+    \quad \Rightarrow \quad \tilde U \tilde D_x^\top \in \R^{(M-1) \times (N+1)}.
+\end{equation*}
+Finally, $\tilde F \in \R^{(M-1) \times (N+1)}$ by construction 
+so the matrix equation \eqref{eq:l24:Poisson-eqn-Sylvester-form}
+makes sense. Once $\tilde U$ is computed, the full matrix $U$ 
+is recovered by appending the Dirichlet rows $u_{0,n} = 0$ and 
+$u_{M,n} = 1$ and, if desired, the ghost columns using 
+\eqref{eq:l23:ghost-elimination}. 
+
+The matrix equation \eqref{eq:l24:Poisson-eqn-Sylvester-form}
+is called a Sylvester equation or system and can be 
+solved using specialized solvers, such as \texttt{scipy}'s 
+\texttt{solve\_sylvester}. 
+At this point we can do a convergence study to ensure that 
+our method is indeed convergent. The notebook 
+\texttt{poisson\_2d\_\allowbreak sylvester\_\allowbreak elimination.ipynb} 
+confirms second order convergence for our 
+toy problem from last lecture.
+
+\section{Turning the Sylvester form into a single 
+system}
+While Sylvester solvers exist, they are often not the most 
+suitable choice for solving PDEs since our matrices 
+are very sparse and can have low-rank structures that 
+Sylvester solvers may not be able to take advantage of. 
+For this reason it is often preferred to try to turn 
+the system \eqref{eq:l24:Poisson-eqn-Sylvester-form} into a 
+standard system of equations of the form $A \ub = \fb$. We 
+can achieve this using a matrix product known as the 
+Kronecker product: given matrices $A \in \R^{p \times q}$ and 
+$B \in \R^{r \times s}$, their Kronecker product is the block matrix 
+\begin{equation*}
+    A \otimes B = 
+    \begin{bmatrix}
+        a_{11} B & a_{12} B & \cdots & a_{1q} B \\
+        a_{21} B & a_{22} B & \cdots & a_{2q} B \\
+        \vdots   & \vdots   & \ddots & \vdots   \\
+        a_{p1} B & a_{p2} B & \cdots & a_{pq} B
+    \end{bmatrix} \in \R^{pr \times qs}, 
+\end{equation*}
+i.e., the $(i,j)$-th block of $A \otimes B$ is the matrix $B$ scaled by 
+the entry $a_{ij}$ of $A$. For example, 
+\begin{equation*}
+    \begin{bmatrix}
+        1 & 2 \\ 3 & 4
+    \end{bmatrix}
+    \otimes 
+    \begin{bmatrix}
+        0 & 5 \\ 6 & 7
+    \end{bmatrix}
+    = 
+    \begin{bmatrix}
+        0  & 5  & 0  & 10 \\
+        6  & 7  & 12 & 14 \\
+        0  & 15 & 0  & 20 \\
+        18 & 21 & 24 & 28
+    \end{bmatrix}.
+\end{equation*}
+Notice that the Kronecker product is not commutative, i.e., 
+$A \otimes B \neq B \otimes A$ in general, although the two 
+matrices have the same size.
+
+The primary reason for our interest in this product 
+is the following very useful identity. Consider 
+$A, B$ as above and let $X \in \R^{q \times r}$ 
+be a third matrix. Then  
+\begin{equation}\label{eq:l24:kronecker-identity}
+    \Vec(A X B) = (B^\top \otimes A) \Vec(X),
+\end{equation}
+where $\Vec(X)$ denotes the vectorization of the matrix $X$ 
+by stacking its columns to obtain one long vector, 
+\begin{equation*}
+    \Vec(X) = (X_{1,1}, X_{2,1}, \dots, X_{q,1}, \, X_{1,2}, \dots, X_{q,2}, 
+    \, \dots, \, X_{1,r}, \dots, X_{q,r})^\top \in \R^{qr}.
+\end{equation*}
+That is, the first $q$ entries of $\Vec(X)$ are the first column of $X$, 
+the next $q$ entries are the second column, and so on, so that 
+$X_{i,j}$ is the $(i + (j-1)q)$-th entry of $\Vec(X)$. For example, 
+\begin{equation*}
+    \Vec \left( 
+    \begin{bmatrix}
+        1 & 2 \\ 3 & 4
+    \end{bmatrix} \right) 
+    = (1, 3, 2, 4)^\top. 
+\end{equation*}
+
+We can now rewrite \eqref{eq:l24:Poisson-eqn-Sylvester-form}
+as 
+\begin{equation*}
+    - \tilde D_y \tilde U I_{N+1}
+    - I_{M-1} \tilde U \tilde D_x^\top = \tilde F,
+\end{equation*}
+where $I_k$ denotes the $k \times k$ identity matrix. This, in turn, 
+we can rewrite using the identity \eqref{eq:l24:kronecker-identity} as 
+\begin{equation*}
+    \begin{aligned}
+    & - \Big( I_{N+1} \otimes \tilde D_y \Big)
+    \Vec(\tilde U) 
+    - \Big( \tilde D_x \otimes I_{M-1} \Big) 
+    \Vec(\tilde U)  \\ 
+    &= \underbrace{- \Big( I_{N+1} \otimes \tilde D_y 
+    +  \tilde D_x \otimes I_{M-1} \Big)}_{A} 
+    \underbrace{\Vec(\tilde U)}_{\tilde \ub}
+    = \underbrace{\Vec(\tilde F)}_{\tilde \fb} \\ 
+    & \Rightarrow \quad A \tilde \ub = \tilde \fb.
+    \end{aligned}
+\end{equation*}
+The resulting new matrix equation is completely equivalent to 
+the Sylvester problem but is now in standard form. Additionally, 
+since the $\tilde D_x, \tilde D_y$ are sparse 
+then the $A$ matrix is also very sparse and so we can 
+solve the linear system using efficient sparse or 
+iterative solvers. A demo comparison can be found in 
+the companion notebook 
+\texttt{poisson\_2d\_vectorized}.
+% \bibliographystyle{plainnat}
+% \bibliography{references}

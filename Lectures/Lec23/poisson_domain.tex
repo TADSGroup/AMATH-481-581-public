@@ -1,0 +1,30 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \def\L{5}
+    % interior: where the PDE holds
+    \fill[gray!15] (0,0) rectangle (\L,\L);
+    \node[align=center] at ({\L/2},{\L/2})
+        {$-\nabla^2 u = f$\\[2pt] \small in $(0,1)^2$};
+    % axes
+    \draw[->] (-0.4,0) -- (\L+0.8,0) node[below] {$x$};
+    \draw[->] (0,-0.4) -- (0,\L+0.8) node[left] {$y$};
+    \node[below left] at (0,0) {$0$};
+    \node[below=10pt] at (\L,0) {$1$};
+    \node[left=10pt] at (0,\L) {$1$};
+    % Dirichlet faces (blue): bottom and top
+    \draw[line width=2.4pt, blue] (0,0) -- (\L,0);
+    \draw[line width=2.4pt, blue] (0,\L) -- (\L,\L);
+    \node[blue, below=12pt] at ({\L/2},0) {$u(0,x) = 0$ \ (Dirichlet)};
+    \node[blue, above=4pt] at ({\L/2},\L) {$u(1,x) = 1$ \ (Dirichlet)};
+    % Neumann faces (red): left and right
+    \draw[line width=2.4pt, red!80!black] (0,0) -- (0,\L);
+    \draw[line width=2.4pt, red!80!black] (\L,0) -- (\L,\L);
+    \node[red!80!black, rotate=90, above=12pt] at (0,{\L/2})
+        {$\partial_x u(y,0) = 0$ \ (Neumann)};
+    \node[red!80!black, rotate=90, below=4pt] at (\L,{\L/2})
+        {$\partial_x u(y,1) = 0$ \ (Neumann)};
+\end{tikzpicture}
+\end{document}

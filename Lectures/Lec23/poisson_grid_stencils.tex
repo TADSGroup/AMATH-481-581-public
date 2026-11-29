@@ -1,0 +1,75 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \def\L{5}                 % drawn side length (matches poisson_domain.tex)
+    \def\Nx{4}                % number of cells in x  (5 grid points)
+    \def\Ny{5}                % number of cells in y  (6 grid points)
+    \pgfmathsetmacro{\hx}{\L/\Nx}
+    \pgfmathsetmacro{\hy}{\L/\Ny}
+    \colorlet{stencil}{orange!90!black}
+    \colorlet{neu}{red!80!black}
+
+    % interior and grid lines
+    \fill[gray!15] (0,0) rectangle (\L,\L);
+    \foreach \i in {1,...,3} \draw[gray!45] (\i*\hx,0) -- (\i*\hx,\L);
+    \foreach \j in {1,...,4} \draw[gray!45] (0,\j*\hy) -- (\L,\j*\hy);
+    % axes
+    \draw[->] (-0.4,0) -- (\L+0.8,0) node[below] {$x$};
+    \draw[->] (0,-0.4) -- (0,\L+0.8) node[left] {$y$};
+    \node[below left] at (0,0) {$0$};
+    \node[below=10pt] at (\L,0) {$1$};
+
+    % boundary faces
+    \draw[line width=1.6pt, blue] (0,0) -- (\L,0) (0,\L) -- (\L,\L);
+    \draw[line width=1.6pt, neu] (0,0) -- (0,\L) (\L,0) -- (\L,\L);
+
+    % ---------------- stencils (drawn below the nodes) ----------------
+    % (1) 5-point centered stencil at interior node (m,n) = (2,2)
+    \draw[line width=4pt, stencil, opacity=0.55, line cap=round]
+        (1*\hx,2*\hy) -- (3*\hx,2*\hy) (2*\hx,1*\hy) -- (2*\hx,3*\hy);
+    % (2) 3-point stencil with ghost point at Neumann node (0,4)
+    \draw[line width=4pt, stencil, opacity=0.55, line cap=round]
+        (-\hx,4*\hy) -- (\hx,4*\hy);
+    % (3) single point at Dirichlet node (3,5)
+    \fill[stencil, opacity=0.55] (3*\hx,\L) circle (7pt);
+    % halos around stencil nodes
+    \foreach \p in {(2*\hx,2*\hy),(1*\hx,2*\hy),(3*\hx,2*\hy),(2*\hx,1*\hy),(2*\hx,3*\hy),
+                    (-\hx,4*\hy),(0,4*\hy),(\hx,4*\hy)}
+        \fill[stencil, opacity=0.55] \p circle (5.5pt);
+
+    % ghost points outside the Neumann faces
+    \foreach \j in {1,...,4} {
+        \draw[neu, dashed, thin] (-\hx,\j*\hy) -- (0,\j*\hy);
+        \draw[neu, dashed, thin] (\L,\j*\hy) -- (\L+\hx,\j*\hy);
+        \draw[neu, thick, densely dotted, fill=white] (-\hx,\j*\hy) circle (2.6pt);
+        \draw[neu, thick, densely dotted, fill=white] (\L+\hx,\j*\hy) circle (2.6pt);
+    }
+
+    % ---------------- grid nodes ----------------
+    % interior nodes (gray)
+    \foreach \i in {1,...,3} \foreach \j in {1,...,4}
+        \fill[gray!70!black] (\i*\hx,\j*\hy) circle (2.6pt);
+    % Neumann nodes (red): left and right faces, excluding corners
+    \foreach \j in {1,...,4} {
+        \fill[neu] (0,\j*\hy) circle (2.6pt);
+        \fill[neu] (\L,\j*\hy) circle (2.6pt);
+    }
+    % Dirichlet nodes (blue): bottom and top faces, including corners
+    \foreach \i in {0,...,4} {
+        \fill[blue] (\i*\hx,0) circle (2.6pt);
+        \fill[blue] (\i*\hx,\L) circle (2.6pt);
+    }
+
+    % ---------------- labels ----------------
+    \node[stencil, font=\small, anchor=north east, inner sep=1pt]
+        at (2*\hx-0.08,2*\hy-0.08) {$(m,n)$};
+    \node[stencil, font=\small, align=center, anchor=south]
+        at (3*\hx,2*\hy+0.25) {5-point\\stencil};
+    \node[stencil, font=\small, align=center, anchor=east]
+        at (-\hx-0.2,4*\hy) {ghost\\point};
+    \node[stencil, font=\small, anchor=south] at (3*\hx,\L+0.22)
+        {Dirichlet node};
+\end{tikzpicture}
+\end{document}

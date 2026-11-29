@@ -69,6 +69,7 @@
 
 \DeclareMathOperator*{\argmax}{arg\,max}
 \DeclareMathOperator*{\argmin}{arg\,min}
+\renewcommand{\Vec}{\operatorname{vec}} % vectorization of a matrix (column stacking); overrides amsmath accent
 
 \usepackage[square,numbers,sectionbib]{natbib}
 \usepackage{chapterbib}
@@ -91,6 +92,13 @@
 
 \title{AMATH 481/581: Scientific Computing}
 \author{Bamdad Hosseini}
+
+% Fast builds while editing: compile only the listed lectures (comma-separated).
+% Numbering and cross-references to other lectures are kept from their .aux files.
+% Comment this line out for a full build.
+\includeonly{Lectures/Lec24/Lec24}
+%\includeonly{Lectures/Lec23/Lec23,Lectures/Lec24/Lec24}
+
 
 \begin{document}
 \maketitle
