@@ -1,0 +1,77 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \def\L{5}                 % drawn side length (matches wave_domain.tex)
+    \def\Nx{4}                % number of cells in x  (5 grid points)
+    \def\Ny{4}                % number of cells in y  (5 grid points)
+    \pgfmathsetmacro{\hx}{\L/\Nx}
+    \pgfmathsetmacro{\hy}{\L/\Ny}
+    \colorlet{stencil}{orange!90!black}
+    \colorlet{neu}{red!80!black}
+
+    % interior and grid lines
+    \fill[gray!15] (0,0) rectangle (\L,\L);
+    \foreach \i in {1,...,3} \draw[gray!45] (\i*\hx,0) -- (\i*\hx,\L);
+    \foreach \j in {1,...,3} \draw[gray!45] (0,\j*\hy) -- (\L,\j*\hy);
+    % axes
+    \draw[->] (\L+0.6,-\hy-0.55) -- (\L+1.4,-\hy-0.55) node[right] {$x$};
+    \draw[->] (\L+0.6,-\hy-0.55) -- (\L+0.6,-\hy+0.25) node[above] {$y$};
+
+    % boundary faces (all Neumann)
+    \draw[line width=1.6pt, neu] (0,0) rectangle (\L,\L);
+
+    % ---------------- stencils (drawn below the nodes) ----------------
+    % (1) 5-point stencil at interior node (m,n) = (2,2)
+    \draw[line width=4pt, stencil, opacity=0.55, line cap=round]
+        (1*\hx,2*\hy) -- (3*\hx,2*\hy) (2*\hx,1*\hy) -- (2*\hx,3*\hy);
+    % (2) 5-point stencil at edge node (m,n) = (3,4), one ghost point
+    \draw[line width=4pt, stencil, opacity=0.55, line cap=round]
+        (3*\hx,3*\hy) -- (5*\hx,3*\hy) (4*\hx,2*\hy) -- (4*\hx,4*\hy);
+    % (3) 5-point stencil at corner node (m,n) = (0,0), two ghost points
+    \draw[line width=4pt, stencil, opacity=0.55, line cap=round]
+        (-\hx,0) -- (\hx,0) (0,-\hy) -- (0,\hy);
+    % halos around stencil nodes
+    \foreach \p in {(2*\hx,2*\hy),(1*\hx,2*\hy),(3*\hx,2*\hy),(2*\hx,1*\hy),(2*\hx,3*\hy),
+                    (4*\hx,3*\hy),(3*\hx,3*\hy),(5*\hx,3*\hy),(4*\hx,2*\hy),(4*\hx,4*\hy),
+                    (0,0),(-\hx,0),(\hx,0),(0,-\hy),(0,\hy)}
+        \fill[stencil, opacity=0.55] \p circle (5.5pt);
+
+    % ghost points outside all four faces
+    \foreach \j in {0,...,4} {
+        \draw[neu, dashed, thin] (-\hx,\j*\hy) -- (0,\j*\hy);
+        \draw[neu, dashed, thin] (\L,\j*\hy) -- (\L+\hx,\j*\hy);
+        \draw[neu, thick, densely dotted, fill=white] (-\hx,\j*\hy) circle (2.6pt);
+        \draw[neu, thick, densely dotted, fill=white] (\L+\hx,\j*\hy) circle (2.6pt);
+    }
+    \foreach \i in {0,...,4} {
+        \draw[neu, dashed, thin] (\i*\hx,-\hy) -- (\i*\hx,0);
+        \draw[neu, dashed, thin] (\i*\hx,\L) -- (\i*\hx,\L+\hy);
+        \draw[neu, thick, densely dotted, fill=white] (\i*\hx,-\hy) circle (2.6pt);
+        \draw[neu, thick, densely dotted, fill=white] (\i*\hx,\L+\hy) circle (2.6pt);
+    }
+
+    % ---------------- grid nodes ----------------
+    % interior nodes (gray)
+    \foreach \i in {1,...,3} \foreach \j in {1,...,3}
+        \fill[gray!70!black] (\i*\hx,\j*\hy) circle (2.6pt);
+    % boundary nodes (red), including the corners: all are unknowns
+    \foreach \j in {0,...,4} {
+        \fill[neu] (0,\j*\hy) circle (2.6pt);
+        \fill[neu] (\L,\j*\hy) circle (2.6pt);
+    }
+    \foreach \i in {0,...,4} {
+        \fill[neu] (\i*\hx,0) circle (2.6pt);
+        \fill[neu] (\i*\hx,\L) circle (2.6pt);
+    }
+
+    % ---------------- labels ----------------
+    \node[stencil, font=\small, anchor=north east, inner sep=1pt]
+        at (2*\hx-0.08,2*\hy-0.08) {$(m,n)$};
+    \node[stencil, font=\small, align=center, anchor=west]
+        at (\L+\hx+0.2,3*\hy) {edge node:\\one ghost point};
+    \node[stencil, font=\small, align=center, anchor=north east]
+        at (-\hx-0.1,-0.15) {corner node:\\two ghost points};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,26 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \def\L{5}
+    \colorlet{neu}{red!80!black}
+    % interior: where the PDE holds
+    \fill[gray!15] (0,0) rectangle (\L,\L);
+    \node[align=center] at ({\L/2},{\L/2})
+        {$\partial_{tt} u = \nabla^2 u$\\[2pt] \small in $(0,T] \times (0,1)^2$\\[8pt]
+         \small $u(0,y,x) = c(y,x)$\\[1pt] \small $\partial_t u(0,y,x) = d(y,x)$};
+    % axes
+    \draw[->] (-0.4,0) -- (\L+0.8,0) node[below] {$x$};
+    \draw[->] (0,-0.4) -- (0,\L+0.8) node[left] {$y$};
+    \node[below left] at (0,0) {$0$};
+    \node[below=10pt] at (\L,0) {$1$};
+    \node[left=10pt] at (0,\L) {$1$};
+    % Neumann on all four faces
+    \draw[line width=2.4pt, neu] (0,0) rectangle (\L,\L);
+    \node[neu, below=12pt] at ({\L/2},0) {$\partial_y u(t,0,x) = 0$};
+    \node[neu, above=4pt] at ({\L/2},\L) {$\partial_y u(t,1,x) = 0$};
+    \node[neu, rotate=90, above=12pt] at (0,{\L/2}) {$\partial_x u(t,y,0) = 0$};
+    \node[neu, rotate=90, below=4pt] at (\L,{\L/2}) {$\partial_x u(t,y,1) = 0$};
+\end{tikzpicture}
+\end{document}

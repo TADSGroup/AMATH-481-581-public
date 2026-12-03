@@ -1,4 +1,346 @@
-\chapter{Advanced topic: geometry, mesh generation, and the advantages of finite element methods}
+\chapter{Solving the wave-equation in 2D}
 
-\bibliographystyle{plainnat}
-\bibliography{references}
+In this lecture we combine the method of lines from Lecture 22 with
+the 2D finite difference discretization from Lectures 23 and 24 to
+solve the 2D wave equation
+\begin{equation}\label{eq:l25:wave-2D}
+    \left\{
+    \begin{aligned}
+        & \partial_{tt} u(t, y, x) = \partial_{yy} u(t, y, x) + \partial_{xx} u(t, y, x),
+        && (t, y, x) \in (0, T] \times (0,1)^2, \\
+        & u(0, y, x) = c(y, x), \quad \partial_t u(0, y, x) = d(y, x),
+        && (y, x) \in (0,1)^2, \\
+        & \partial_x u(t, y, 0) = \partial_x u(t, y, 1) = 0,
+        && t \in [0, T], \; y \in [0,1], \\
+        & \partial_y u(t, 0, x) = \partial_y u(t, 1, x) = 0,
+        && t \in [0, T], \; x \in [0,1].
+    \end{aligned}
+    \right.
+\end{equation}
+That is, we consider the wave equation on the unit box with
+homogeneous Neumann boundary conditions on all four faces, no source term,
+and arbitrary initial displacement $c(y,x)$ and initial velocity $d(y,x)$;
+see \Cref{fig:wave-domain-cartoon}.
+Physically, $u$ can be thought of as the height of the surface of
+water in a square tank with reflecting walls.
+Notice that, in contrast to the heat equation, the wave equation is
+second order in time and so we need two initial conditions.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.38\textwidth]{./Lectures/Lec25/wave_domain.pdf}\hfill
+    \includegraphics[width=0.58\textwidth]{./Lectures/Lec25/wave_grid_ghost.pdf}
+    \caption{(Left) The domain of the wave equation \eqref{eq:l25:wave-2D}. 
+    The PDE is imposed in the interior $(0,1)^2$ (shaded) for $t \in (0, T]$, 
+    with initial displacement $c$ and initial velocity $d$, and homogeneous 
+    Neumann boundary conditions on all four faces (red). 
+    (Right) A uniform grid over the domain with 5 grid points in each direction. 
+    All boundary nodes, including the corners, are unknowns (red), and 
+    ghost points (open red circles) are placed outside all four faces. 
+    The highlighted 5-point stencils for $\nabla^2 u$ at an interior node 
+    $(m,n)$, at a node on the right face, and at the bottom left corner use 
+    zero, one, and two ghost points, respectively.}
+    \label{fig:wave-domain-cartoon}
+\end{figure}
+
+We follow the same three steps as in Lecture 22:
+discretize in space, write down the resulting system of ODEs, and
+solve the ODEs with an appropriate time integrator.
+
+\subsection*{Discretize in space:}
+
+We use the same tensor grid as in Lectures 23 and 24, but for simplicity
+we take the same grid spacing and number of grid points in both directions, i.e.,
+$y_m = m h$ and $x_n = n h$ for $m, n = 0, \dots, N$ with $h = 1/N$
+(so that $\Delta y = \Delta x = h$),
+along with the ghost points $y_{-1}, y_{N+1}$ and $x_{-1}, x_{N+1}$.
+Since the PDE is now time dependent, we write
+\begin{equation*}
+    u_{m,n}(t) \approx u(t, y_m, x_n), \qquad
+    U(t) = \big( u_{m,n}(t) \big) \in \R^{(N+1) \times (N+1)},
+\end{equation*}
+so that the unknown is a matrix valued function of time. Notice that, since
+there are no Dirichlet boundaries, every grid point including the corners
+carries an unknown.
+
+At every grid point we discretize the Laplacian with the 5-point stencil
+\begin{equation*}
+    \partial_{yy} u(t, y_m, x_n) + \partial_{xx} u(t, y_m, x_n) \approx
+    \frac{u_{m-1,n} - 2 u_{m,n} + u_{m+1,n}}{h^2} +
+    \frac{u_{m,n-1} - 2 u_{m,n} + u_{m,n+1}}{h^2},
+\end{equation*}
+for $m, n = 0, \dots, N$. As in Lecture 24, the
+centered difference approximations of the Neumann conditions give
+\begin{equation*}
+    u_{m,-1} = u_{m,1}, \qquad u_{m,N+1} = u_{m,N-1}, \qquad
+    u_{-1,n} = u_{1,n}, \qquad u_{N+1,n} = u_{N-1,n},
+\end{equation*}
+which we use to eliminate all of the ghost points. Since the grids and 
+the boundary conditions are the same in both directions, the elimination 
+yields the same matrix in $x$ and in $y$, namely the matrix $\tilde D_x$ 
+from Lecture 24 with $\Delta x = h$, which we now simply denote by 
+\begin{equation*}
+    \tilde D = \frac{1}{h^2}
+    \begin{bmatrix}
+        -2 &  2 &    &        &   &   &   \\
+         1 & -2 &  1 &        &   &   &   \\
+           &  1 & -2 &  1     &   &   &   \\
+           &    & \ddots & \ddots & \ddots &   &   \\
+           &    &    &  1     & -2 & 1 &   \\
+           &    &    &        & 1 & -2 & 1 \\
+           &    &    &        &   & 2 & -2
+    \end{bmatrix} \in \R^{(N+1) \times (N+1)},
+\end{equation*}
+whose rows and columns are indexed by $0, \dots, N$. Left multiplication 
+of $U$ by $\tilde D$ applies the difference formula along the columns of $U$ 
+(the $y$-direction) while right multiplication by $\tilde D^\top$ applies it 
+along the rows of $U$ (the $x$-direction), so that 
+\begin{equation*}
+    \big( \tilde D U(t) + U(t) \tilde D^\top \big)_{m,n} \approx
+    \partial_{yy} u(t, y_m, x_n) + \partial_{xx} u(t, y_m, x_n),
+    \qquad m, n = 0, \dots, N,
+\end{equation*}
+with the Neumann conditions already built in.
+
+\subsection*{Write down the semi-discrete PDE as a system of ODEs:}
+
+Evaluating the PDE at the grid points and replacing the Laplacian with
+the above approximation we obtain the semi-discrete problem
+\begin{equation}\label{eq:l25:matrix-ODE-2nd-order}
+    U''(t) = \tilde D U(t) + U(t) \tilde D^\top, \qquad
+    U(0) = C, \qquad U'(0) = D,
+\end{equation}
+where $C = \big( c(y_m, x_n) \big)$ and $D = \big( d(y_m, x_n) \big)$
+are the initial conditions evaluated on the grid. This is a
+{\it matrix ODE} since the unknown $U(t)$ is a matrix rather than a vector.
+Moreover, it is second order in time. Following our approach from Part I
+of the course we convert it into a first order system by introducing the
+velocity $V(t) = U'(t)$,
+\begin{equation}\label{eq:l25:matrix-ODE}
+    \left\{
+    \begin{aligned}
+        U'(t) & = V(t), \\
+        V'(t) & = \tilde D U(t) + U(t) \tilde D^\top,
+    \end{aligned}
+    \right.
+    \qquad U(0) = C, \qquad V(0) = D.
+\end{equation}
+
+\subsection*{Solve the ODE system using an appropriate integrator:}
+
+How should we solve the matrix ODE \eqref{eq:l25:matrix-ODE}? 
+Explicit methods can be applied to the matrix form directly since they
+only require evaluating the right hand side. For example, writing
+$t_k = k \Delta t$ for $k = 0, \dots, K$ with $\Delta t = T/K$, and
+$U^k \approx U(t_k)$, $V^k \approx V(t_k)$, forward Euler reads
+\begin{equation*}
+    U^{k+1} = U^k + \Delta t V^k, \qquad
+    V^{k+1} = V^k + \Delta t \big( \tilde D U^k + U^k \tilde D^\top \big),
+\end{equation*}
+which only involves matrix products. Implicit methods are a different story.
+For example, backward Euler requires
+\begin{equation*}
+    U^{k+1} = U^k + \Delta t V^{k+1}, \qquad
+    V^{k+1} = V^k + \Delta t \big( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \big),
+\end{equation*}
+and eliminating $V^{k+1}$ we find that $U^{k+1}$ solves the equation 
+\begin{equation*}
+    U^{k+1} - \Delta t^2 \left( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \right)
+    = U^k + \Delta t V^k
+\end{equation*}
+at every time step. This is a Sylvester equation, just like the one we 
+encountered for Poisson's equation in Lecture 24. 
+
+\subsection*{The $\theta$-method}
+
+A convenient family of time integrators that contains both of the above 
+methods is the {\it $\theta$-method}, which for an ODE $Y' = F(t, Y)$ and a 
+parameter $\theta \in [0, 1]$ reads
+\begin{equation*}
+    Y^{k+1} = Y^k + \Delta t \Big( (1 - \theta) F(t_k, Y^k)
+    + \theta F(t_{k+1}, Y^{k+1}) \Big).
+\end{equation*}
+That is, we take a weighted average of the forward and backward Euler
+updates. The choice $\theta = 0$ gives forward Euler, $\theta = 1$ gives
+backward Euler, and $\theta = 1/2$ gives the trapezoidal rule, which in the
+context of PDEs is known as the {\it Crank--Nicolson method}.
+For $\theta = 0$ the method is explicit and for $\theta > 0$ it is implicit.
+Moreover, the method is first order accurate unless $\theta = 1/2$,
+in which case it is second order accurate.
+Applied to \eqref{eq:l25:matrix-ODE} the $\theta$-method becomes
+\begin{equation*}
+    \begin{aligned}
+        U^{k+1} - \theta \Delta t V^{k+1} & = U^k + (1 - \theta) \Delta t V^k, \\
+        V^{k+1} - \theta \Delta t \big( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \big) & = V^k + (1 - \theta) \Delta t \big( \tilde D U^k + U^k \tilde D^\top \big).
+    \end{aligned}
+\end{equation*}
+Substituting the second equation into the first to eliminate $V^{k+1}$ gives 
+\begin{equation}\label{eq:l25:theta-sylvester}
+    \begin{aligned}
+        U^{k+1} - \theta^2 \Delta t^2 \big( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \big)
+        & = U^k + \Delta t V^k + \theta (1 - \theta) \Delta t^2 \big( \tilde D U^k + U^k \tilde D^\top \big), \\
+        V^{k+1} & = V^k + (1 - \theta) \Delta t \big( \tilde D U^k + U^k \tilde D^\top \big) \\
+        & \quad + \theta \Delta t \big( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \big).
+    \end{aligned}
+\end{equation}
+Writing $R^k$ for the right hand side of the first equation and 
+$A = \frac{1}{2} I - \theta^2 \Delta t^2 \tilde D$, the first equation is 
+precisely the Sylvester equation 
+\begin{equation*}
+    A U^{k+1} + U^{k+1} A^\top = R^k, 
+\end{equation*}
+which we can solve with \texttt{scipy}'s \texttt{solve\_sylvester} 
+as in Lecture 24. Hence each time step of the $\theta$-method requires 
+the solution of one Sylvester equation followed by an explicit update 
+of $V^{k+1}$. For $\theta = 0$ we have $A = \frac{1}{2} I$ and the 
+Sylvester equation simply reads $U^{k+1} = R^k$, so no solve is needed. 
+
+\subsection*{Numerical experiments}
+
+The companion notebook
+\texttt{wave\_2d\_\allowbreak theta\_\allowbreak method.ipynb} implements 
+\eqref{eq:l25:theta-sylvester}. There we take
+$N = 50$ (so $h = 0.02$), a Gaussian bump centered in the domain as the initial
+displacement $c$, zero initial velocity $d = 0$, and $\Delta t = 0.005$
+on the time interval $t \in (0, 1]$, and compare forward Euler, 
+Crank--Nicolson, and backward Euler. \Cref{fig:wave-2d-theta-snapshots} shows
+the solutions: the bump splits into a circular wave that reflects off the
+walls of the box. Crank--Nicolson resolves this nicely, backward Euler
+visibly damps the wave, and forward Euler develops high frequency
+oscillations that eventually destroy the solution. To quantify this we
+monitor the discrete energy
+\begin{equation*}
+    E^k = \frac{1}{2} \sum_{m,n = 0}^N w_m w_n \Big( (V^k_{m,n})^2 - U^k_{m,n} \big( \tilde D U^k + U^k \tilde D^\top \big)_{m,n} \Big),
+\end{equation*}
+which approximates the energy
+$\frac{1}{2} \int_{(0,1)^2} (\partial_t u)^2 + |\nabla u|^2 \, dy \, dx$
+that is conserved by the true solution. Here $w_0 = w_N = h/2$ and 
+$w_n = h$ otherwise are the trapezoidal rule weights. 
+As shown in \Cref{fig:wave-2d-theta-energy}, the energy is conserved to 
+machine precision by Crank--Nicolson, it decays to about $18\%$ of its 
+initial value for backward Euler, and it grows by a factor of nearly $10^4$ 
+for forward Euler. Reducing $\Delta t$ slows down the growth of the energy 
+for forward Euler and its decay for backward Euler but does not 
+eliminate them. We will explain these observations in the next section. 
+
+\begin{figure}[htp]
+    \centering
+    \includegraphics[width=\textwidth]{./Lectures/Lec25/wave_2d_theta_snapshots.png}
+    \caption{Snapshots of the solution of the 2D wave equation with
+    homogeneous Neumann boundary conditions and a Gaussian bump initial
+    condition using forward Euler (top), Crank--Nicolson (middle), and
+    backward Euler (bottom) with the same time step $\Delta t = 0.005$.
+    The color scale is clipped to $[-0.3, 0.3]$.}
+    \label{fig:wave-2d-theta-snapshots}
+\end{figure}
+
+\begin{figure}[htp]
+    \centering
+    \includegraphics[width=0.65\textwidth]{./Lectures/Lec25/wave_2d_theta_energy.png}
+    \caption{Relative discrete energy $E^k / E^0$ of the numerical solutions
+    in \Cref{fig:wave-2d-theta-snapshots}.}
+    \label{fig:wave-2d-theta-energy}
+\end{figure}
+
+\section{Vectorization and stability of the $\theta$-method}
+
+To understand the behavior of the three methods in our experiments 
+we need to analyze the stability of the $\theta$-method for 
+\eqref{eq:l25:matrix-ODE}. This is easiest to do once we rewrite the 
+matrix ODE as a standard ODE system for a vector. 
+As in Lecture 24, we write $\ub(t) = \Vec(U(t))$ and
+$\vb(t) = \Vec(V(t))$ and use the identity \eqref{eq:l24:kronecker-identity}
+to obtain
+\begin{equation*}
+    \begin{gathered}
+    \Vec \left( \tilde D U I_{N+1} + I_{N+1} U \tilde D^\top \right) = L \ub, \\
+    L = I_{N+1} \otimes \tilde D + \tilde D \otimes I_{N+1}
+    \in \R^{(N+1)^2 \times (N+1)^2},
+    \end{gathered}
+\end{equation*}
+and so \eqref{eq:l25:matrix-ODE} becomes the standard linear ODE system
+\begin{equation}\label{eq:l25:vector-ODE}
+    \wb'(t) = B \wb(t), \qquad
+    \wb = \begin{bmatrix} \ub \\ \vb \end{bmatrix}, \qquad
+    B = \begin{bmatrix} 0 & I \\ L & 0 \end{bmatrix}, \qquad
+    \wb(0) = \begin{bmatrix} \Vec(C) \\ \Vec(D) \end{bmatrix}.
+\end{equation}
+Just like in Lecture 24 the matrix $L$, and therefore $B$, is very sparse. 
+Applied to \eqref{eq:l25:vector-ODE} the $\theta$-method reads 
+\begin{equation*}
+    \big( I - \theta \Delta t B \big) \wb^{k+1} =
+    \big( I + (1 - \theta) \Delta t B \big) \wb^k, 
+\end{equation*}
+and the first equation in \eqref{eq:l25:theta-sylvester} becomes the sparse 
+linear system 
+\begin{equation*}
+    \big( I - \theta^2 \Delta t^2 L \big) \ub^{k+1}
+    = \ub^k + \Delta t \vb^k + \theta (1 - \theta) \Delta t^2 L \ub^k. 
+\end{equation*}
+This gives an alternative implementation of the method: since the matrix 
+$I - \theta^2 \Delta t^2 L$ does not change from one step to the next, 
+it can be factored once with a sparse LU decomposition before time stepping 
+begins, and each time step then only requires a forward and backward 
+substitution. 
+
+To understand the stability of the method recall that applying the
+$\theta$-method to the test problem $w' = \lambda w$ gives
+$w^{k+1} = R(\lambda \Delta t) w^k$ with the stability function
+\begin{equation*}
+    R(z) = \frac{1 + (1 - \theta) z}{1 - \theta z}.
+\end{equation*}
+So we need to know the eigenvalues of $B$. If $L \qb = \mu \qb$ then
+\begin{equation*}
+    B \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
+    = \begin{bmatrix} \lambda \qb \\ \mu \qb \end{bmatrix}
+    = \lambda \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
+    \qquad \text{whenever} \qquad \lambda^2 = \mu.
+\end{equation*}
+Following our calculations in Lecture 22 one can show that the eigenvectors
+of $\tilde D$ are $(\cos(j \pi x_0), \dots, \cos(j \pi x_N))$ with
+eigenvalues $-\frac{4}{h^2} \sin^2 \left( \frac{j \pi h}{2} \right)$
+for $j = 0, \dots, N$. The eigenvalues of $L$ are
+sums of pairs of eigenvalues of $\tilde D$, and so they are all
+real and non-positive, $\mu \le 0$, with the most negative one equal to
+$-8/h^2$. Hence the eigenvalues of $B$ are
+$\lambda = \pm i \omega$ with $\omega = \sqrt{-\mu} \ge 0$, i.e., they lie on
+the imaginary axis. This is the discrete analogue of the fact that solutions
+of the wave equation oscillate without growing or decaying.
+Now a direct calculation shows
+\begin{equation*}
+    | R(i \omega \Delta t) |^2 =
+    \frac{1 + (1 - \theta)^2 \omega^2 \Delta t^2}{1 + \theta^2 \omega^2 \Delta t^2}
+    \quad
+    \begin{cases}
+        > 1 & \text{if } \theta < 1/2, \\
+        = 1 & \text{if } \theta = 1/2, \\
+        < 1 & \text{if } \theta > 1/2,
+    \end{cases}
+\end{equation*}
+for every $\omega > 0$. We conclude that:
+\begin{itemize}
+    \item Forward Euler, and in fact any $\theta < 1/2$, is unstable for
+    the wave equation {\it for every} $\Delta t > 0$: all oscillatory modes
+    are amplified at every step. Reducing $\Delta t$ only slows down the
+    growth.
+    \item Backward Euler, and any $\theta > 1/2$, is stable for every
+    $\Delta t$ but it damps all oscillatory modes, an effect known as
+    {\it numerical dissipation}. The numerical waves lose amplitude over time
+    even though the true solution does not.
+    \item Crank--Nicolson is stable for every $\Delta t$ and neither
+    amplifies nor damps the modes, mimicking the behavior of the true solution.
+\end{itemize}
+These are precisely the behaviors of the energy that we observed in 
+\Cref{fig:wave-2d-theta-energy}.
+
+\begin{quote}
+    The wave equation is the prototypical example of a hyperbolic PDE.
+    For such problems, the choice of time integrator should be guided by
+    the location of the eigenvalues of the semi-discrete system on
+    the imaginary axis, rather than on the negative real axis as was the
+    case for the heat equation in Lecture 22.
+\end{quote}
+
+
+% \bibliographystyle{plainnat}
+% \bibliography{references}
