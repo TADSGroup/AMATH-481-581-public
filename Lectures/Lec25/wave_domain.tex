@@ -13,7 +13,9 @@
     % axes
     \draw[->] (-0.4,0) -- (\L+0.8,0) node[below] {$x$};
     \draw[->] (0,-0.4) -- (0,\L+0.8) node[left] {$y$};
-    \node[below left] at (0,0) {$0$};
+    % time axis pointing out of the page: the spacetime domain is 3D
+    \draw[->, densely dashed] (0,0) -- (-1.0,-0.75) node[below left=-2pt] {$t$};
+    \node[anchor=north west, inner sep=2pt] at (0.02,-0.02) {$0$};
     \node[below=10pt] at (\L,0) {$1$};
     \node[left=10pt] at (0,\L) {$1$};
     % Neumann on all four faces

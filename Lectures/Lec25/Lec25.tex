@@ -148,8 +148,16 @@ and eliminating $V^{k+1}$ we find that $U^{k+1}$ solves the equation
     U^{k+1} - \Delta t^2 \left( \tilde D U^{k+1} + U^{k+1} \tilde D^\top \right)
     = U^k + \Delta t V^k
 \end{equation*}
-at every time step. This is a Sylvester equation, just like the one we 
-encountered for Poisson's equation in Lecture 24. 
+at every time step. This is a Sylvester equation, just like the one we
+encountered for Poisson's equation in Lecture 24. To see this explicitly,
+split the identity term as $U^{k+1} = \frac{1}{2} U^{k+1} + \frac{1}{2} U^{k+1}$
+and define $A = \frac{1}{2} I - \Delta t^2 \tilde D$. Then the above
+equation reads
+\begin{equation*}
+    A U^{k+1} + U^{k+1} A^\top = U^k + \Delta t V^k,
+\end{equation*}
+which can be solved for $U^{k+1}$, after which we update
+$V^{k+1} = (U^{k+1} - U^k)/\Delta t$.
 
 \subsection*{The $\theta$-method}
 
