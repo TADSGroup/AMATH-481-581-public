@@ -597,7 +597,7 @@ which for a diagonalizable matrix $F$ takes the simpler form
     e^F = Q e^{\Lambda} Q^{-1}.
 \end{equation*}
 
-\section{Kronecker products}
+\section{Kronecker products}\label{sec:kronecker-products}
 
 The Kronecker product of two matrices $A \in \C^{m \times n}$ and $B \in \C^{p \times q}$ is defined as the block matrix
 \begin{equation*}
@@ -610,7 +610,12 @@ The Kronecker product of two matrices $A \in \C^{m \times n}$ and $B \in \C^{p \
 \end{equation*}
 Some important properties of the Kronecker product include:
 \begin{itemize}
-    \item $(A \otimes B)(C \otimes D) = (AC) \otimes (BD)$, provided the matrix multiplications $AC$ and $BD$ are defined.
+    \item The Kronecker product is not commutative, i.e., $A \otimes B \neq B \otimes A$ in general, although the two matrices have the same size.
+    \item The mixed product property
+    \begin{equation}\label{eq:kronecker-mixed-product}
+        (A \otimes B)(C \otimes D) = (AC) \otimes (BD),
+    \end{equation}
+    provided the matrix multiplications $AC$ and $BD$ are defined.
     \item $(A \otimes B)^* = A^* \otimes B^*$.
     \item If $A$ and $B$ are invertible, then $(A \otimes B)^{-1} = A^{-1} \otimes B^{-1}$.
     \item If $A$ and $B$ are diagonalizable with $A = Q_A \Lambda_A Q_A^{-1}$ and $B = Q_B \Lambda_B Q_B^{-1}$, then

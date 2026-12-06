@@ -1,4 +1,279 @@
-\chapter{Advanced topic: fast convergence and the advantages of spectral methods}
+\chapter{Kronecker products and vectorized finite difference methods}
 
-\bibliographystyle{plainnat}
-\bibliography{references}
+In Lectures 24 and 25 our finite difference discretizations of
+PDEs in 2D led to {\it matrix equations}: a Sylvester equation
+for Poisson's equation and a matrix ODE for the wave equation.
+While specialized solvers exist for such problems, they are often
+not the most suitable choice for PDEs since our matrices
+are very sparse and can have low-rank structures that
+Sylvester solvers may not be able to take advantage of.
+For this reason it is often preferred to turn matrix equations
+into standard systems of equations of the form $A \ub = \fb$
+or $\ub' = A \ub$ for a single long vector $\ub$.
+In this lecture we introduce the main tool for doing so, the
+Kronecker product, and apply it to both of our examples.
+
+\section{The Kronecker product and vectorization}
+Given matrices $A \in \R^{p \times q}$ and
+$B \in \R^{r \times s}$, their Kronecker product is the block matrix
+\begin{equation*}
+    A \otimes B =
+    \begin{bmatrix}
+        a_{11} B & a_{12} B & \cdots & a_{1q} B \\
+        a_{21} B & a_{22} B & \cdots & a_{2q} B \\
+        \vdots   & \vdots   & \ddots & \vdots   \\
+        a_{p1} B & a_{p2} B & \cdots & a_{pq} B
+    \end{bmatrix} \in \R^{pr \times qs},
+\end{equation*}
+i.e., the $(i,j)$-th block of $A \otimes B$ is the matrix $B$ scaled by
+the entry $a_{ij}$ of $A$. For example,
+\begin{equation*}
+    \begin{bmatrix}
+        1 & 2 \\ 3 & 4
+    \end{bmatrix}
+    \otimes
+    \begin{bmatrix}
+        0 & 5 \\ 6 & 7
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        0  & 5  & 0  & 10 \\
+        6  & 7  & 12 & 14 \\
+        0  & 15 & 0  & 20 \\
+        18 & 21 & 24 & 28
+    \end{bmatrix}.
+\end{equation*}
+
+The primary reason for our interest in this product
+is the following very useful identity. Consider
+$A, B$ as above and let $X \in \R^{q \times r}$
+be a third matrix. Then
+\begin{equation}\label{eq:l26:kronecker-identity}
+    \Vec(A X B) = (B^\top \otimes A) \Vec(X),
+\end{equation}
+where $\Vec(X)$ denotes the vectorization of the matrix $X$
+by stacking its columns to obtain one long vector,
+\begin{equation*}
+    \Vec(X) = (X_{1,1}, X_{2,1}, \dots, X_{q,1}, \, X_{1,2}, \dots, X_{q,2},
+    \, \dots, \, X_{1,r}, \dots, X_{q,r})^\top \in \R^{qr}.
+\end{equation*}
+That is, the first $q$ entries of $\Vec(X)$ are the first column of $X$,
+the next $q$ entries are the second column, and so on, so that
+$X_{i,j}$ is the $(i + (j-1)q)$-th entry of $\Vec(X)$. For example,
+\begin{equation*}
+    \Vec \left(
+    \begin{bmatrix}
+        1 & 2 \\ 3 & 4
+    \end{bmatrix} \right)
+    = (1, 3, 2, 4)^\top.
+\end{equation*}
+In \texttt{numpy} this corresponds to \texttt{X.flatten(order="F")};
+note that the default \texttt{X.flatten()} stacks the {\it rows} of $X$
+instead.
+
+\section{Vectorizing Poisson's equation in 2D}
+Recall the Sylvester form \eqref{eq:l24:Poisson-eqn-Sylvester-form} of
+the discretized 2D Poisson equation from Lecture 24,
+\begin{equation*}
+    - \tilde D_y \tilde U - \tilde U \tilde D_x^\top = \tilde F,
+    \qquad \tilde U, \tilde F \in \R^{(M-1) \times (N+1)}.
+\end{equation*}
+We can rewrite it as
+\begin{equation*}
+    - \tilde D_y \tilde U I_{N+1}
+    - I_{M-1} \tilde U \tilde D_x^\top = \tilde F,
+\end{equation*}
+where $I_k$ denotes the $k \times k$ identity matrix. This, in turn,
+we can rewrite using the identity \eqref{eq:l26:kronecker-identity} as
+\begin{equation*}
+    \begin{aligned}
+    & - \Big( I_{N+1} \otimes \tilde D_y \Big)
+    \Vec(\tilde U)
+    - \Big( \tilde D_x \otimes I_{M-1} \Big)
+    \Vec(\tilde U)  \\
+    &= \underbrace{- \Big( I_{N+1} \otimes \tilde D_y
+    +  \tilde D_x \otimes I_{M-1} \Big)}_{A}
+    \underbrace{\Vec(\tilde U)}_{\tilde \ub}
+    = \underbrace{\Vec(\tilde F)}_{\tilde \fb} \\
+    & \Rightarrow \quad A \tilde \ub = \tilde \fb.
+    \end{aligned}
+\end{equation*}
+The resulting new matrix equation is completely equivalent to
+the Sylvester problem but is now in standard form. Additionally,
+since the $\tilde D_x, \tilde D_y$ are sparse
+then the $A$ matrix is also very sparse and so we can
+solve the linear system using efficient sparse or
+iterative solvers. Indeed, every row of $A$ corresponds to
+the 5-point stencil at one unknown grid point and so $A$ has
+at most 5 nonzero entries per row.
+
+\subsection*{A performance comparison}
+The companion notebook 
+\texttt{poisson\_2d\_\allowbreak vectorized.ipynb} assembles $A$ for 
+the toy problem from Lectures 23 and 24 on a grid with $N = M = 128$, 
+which gives $(M-1)(N+1) = 16383$ unknowns. 
+The matrix $A$ has $81403$ nonzero entries, about $5$ per row, 
+and requires about $1$ MB of memory in a sparse format, while 
+storing it as a dense matrix would require $2$ GB. 
+We then solve the problem with four different methods: 
+\texttt{scipy}'s Sylvester solver \texttt{solve\_sylvester} 
+applied to the original matrix equation, and three solvers for the 
+vectorized system $A \tilde \ub = \tilde \fb$, namely 
+a sparse LU factorization, and two iterative methods known as 
+conjugate gradients (CG) and GMRES. Iterative methods do not solve the 
+system exactly but instead produce a sequence of approximations that 
+converge to the solution, and we stop them once the approximation is 
+accurate enough. CG is designed for symmetric matrices, which our 
+$A$ is not, so we need to symmetrize the matrix; see the notebook 
+for details. 
+
+The results are summarized in \Cref{tab:l26:poisson-solvers}. 
+All of the methods produce the same solution up to round-off or the 
+tolerance of the iterative methods, 
+and their error compared to the exact solution is the 
+discretization error of order $\Delta x^2$. They differ, however, 
+in their run time and memory usage. 
+
+\begin{table}[htp]
+    \centering
+    \small
+    \begin{tabular}{l r r r c c}
+        \hline
+        solver & time [s] & 
+        \begin{tabular}[c]{@{}c@{}}memory\\ {[MB]}\end{tabular} & 
+        iterations & 
+        \begin{tabular}[c]{@{}c@{}}difference to\\ Sylvester\end{tabular} & 
+        \begin{tabular}[c]{@{}c@{}}error vs.\\ exact\end{tabular} \\
+        \hline
+        Sylvester & 0.079 & 1.2 & -- & 
+        $0$ & $2.24 \times 10^{-4}$ \\
+        sparse LU & 0.191 & 18.7 & -- & 
+        $3.16 \times 10^{-12}$ & $2.24 \times 10^{-4}$ \\
+        CG & 0.446 & 0.6 & 536 & 
+        $6.83 \times 10^{-10}$ & $2.24 \times 10^{-4}$ \\
+        GMRES & 3.566 & 27.3 & 201 & 
+        $7.25 \times 10^{-12}$ & $2.24 \times 10^{-4}$ \\
+        \hline
+    \end{tabular}
+    \caption{Comparison of solvers for the discretized 2D Poisson 
+    equation with $N = M = 128$. Memory is the peak additional memory 
+    used during the solve, and the last two columns report the maximum 
+    absolute difference to the Sylvester solution and the maximum error 
+    compared to the exact solution. The time for assembling the matrices 
+    is not included. Timings are machine dependent and are only meant to 
+    be compared relative to each other.}
+    \label{tab:l26:poisson-solvers}
+\end{table}
+
+
+\section{Vectorizing the wave equation in 2D}
+Next we return to the matrix ODE \eqref{eq:l25:matrix-ODE} for the 2D 
+wave equation from Lecture 25. 
+We write $\ub(t) = \Vec(U(t))$ and
+$\vb(t) = \Vec(V(t))$ and use the identity \eqref{eq:l26:kronecker-identity}
+to obtain
+\begin{equation*}
+    \begin{gathered}
+    \Vec \left( \tilde D U I_{N+1} + I_{N+1} U \tilde D^\top \right) = L \ub, \\
+    L = I_{N+1} \otimes \tilde D + \tilde D \otimes I_{N+1}
+    \in \R^{(N+1)^2 \times (N+1)^2},
+    \end{gathered}
+\end{equation*}
+and so \eqref{eq:l25:matrix-ODE} becomes the standard linear ODE system
+\begin{equation}\label{eq:l26:vector-ODE}
+    \wb'(t) = B \wb(t), \qquad
+    \wb = \begin{bmatrix} \ub \\ \vb \end{bmatrix}, \qquad
+    B = \begin{bmatrix} 0 & I \\ L & 0 \end{bmatrix}, \qquad
+    \wb(0) = \begin{bmatrix} \Vec(C) \\ \Vec(D) \end{bmatrix}.
+\end{equation}
+Just like for Poisson's equation, the matrix $L$, and therefore $B$, is very sparse.
+Applied to \eqref{eq:l26:vector-ODE} the $\theta$-method reads
+\begin{equation*}
+    \big( I - \theta \Delta t B \big) \wb^{k+1} =
+    \big( I + (1 - \theta) \Delta t B \big) \wb^k,
+\end{equation*}
+and the first equation in \eqref{eq:l25:theta-sylvester} becomes the sparse
+linear system
+\begin{equation*}
+    \big( I - \theta^2 \Delta t^2 L \big) \ub^{k+1}
+    = \ub^k + \Delta t \vb^k + \theta (1 - \theta) \Delta t^2 L \ub^k.
+\end{equation*}
+This gives an alternative implementation of the method: since the matrix
+$I - \theta^2 \Delta t^2 L$ does not change from one step to the next,
+it can be factored once with a sparse LU decomposition before time stepping
+begins, and each time step then only requires a forward and backward
+substitution.
+
+\subsection*{Stability of the $\theta$-method}
+The vectorized form \eqref{eq:l26:vector-ODE} also allows us to 
+explain the behavior of the three methods in the numerical experiments 
+of Lecture 25, since it is a linear ODE system of the form we studied 
+in Part I of the course. Recall that applying the
+$\theta$-method to the test problem $w' = \lambda w$ gives
+$w^{k+1} = R(\lambda \Delta t) w^k$ with the stability function
+\begin{equation*}
+    R(z) = \frac{1 + (1 - \theta) z}{1 - \theta z}.
+\end{equation*}
+So we need to know the eigenvalues of $B$. If $L \qb = \mu \qb$ then
+\begin{equation*}
+    B \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
+    = \begin{bmatrix} \lambda \qb \\ \mu \qb \end{bmatrix}
+    = \lambda \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
+    \qquad \text{whenever} \qquad \lambda^2 = \mu.
+\end{equation*}
+To find the eigenvalues of $L$ we use its Kronecker structure. 
+If $\tilde D \qb_i = \mu_i \qb_i$ for $i = 0, \dots, N$, then the mixed product 
+property \eqref{eq:kronecker-mixed-product} gives 
+\begin{equation*}
+    L (\qb_j \otimes \qb_i) 
+    = (I_{N+1} \qb_j) \otimes (\tilde D \qb_i) + (\tilde D \qb_j) \otimes (I_{N+1} \qb_i) 
+    = (\mu_i + \mu_j) (\qb_j \otimes \qb_i),
+\end{equation*}
+i.e., the eigenvalues of $L$ are the sums $\mu_i + \mu_j$ of pairs of 
+eigenvalues of $\tilde D$, with eigenvectors $\qb_j \otimes \qb_i$. 
+Following our calculations in Lecture 22 one can show that the eigenvectors
+of $\tilde D$ are $(\cos(j \pi x_0), \dots, \cos(j \pi x_N))$ with
+eigenvalues $-\frac{4}{h^2} \sin^2 \left( \frac{j \pi h}{2} \right)$
+for $j = 0, \dots, N$. Hence the eigenvalues of $L$ are all
+real and non-positive, $\mu \le 0$, with the most negative one equal to
+$-8/h^2$, and the eigenvalues of $B$ are
+$\lambda = \pm i \omega$ with $\omega = \sqrt{-\mu} \ge 0$, i.e., they lie on
+the imaginary axis. This is the discrete analogue of the fact that solutions
+of the wave equation oscillate without growing or decaying.
+Now a direct calculation shows
+\begin{equation*}
+    | R(i \omega \Delta t) |^2 =
+    \frac{1 + (1 - \theta)^2 \omega^2 \Delta t^2}{1 + \theta^2 \omega^2 \Delta t^2}
+    \quad
+    \begin{cases}
+        > 1 & \text{if } \theta < 1/2, \\
+        = 1 & \text{if } \theta = 1/2, \\
+        < 1 & \text{if } \theta > 1/2,
+    \end{cases}
+\end{equation*}
+for every $\omega > 0$. We conclude that:
+\begin{itemize}
+    \item Forward Euler, and in fact any $\theta < 1/2$, is unstable for
+    the wave equation {\it for every} $\Delta t > 0$: all oscillatory modes
+    are amplified at every step. Reducing $\Delta t$ only slows down the
+    growth.
+    \item Backward Euler, and any $\theta > 1/2$, is stable for every
+    $\Delta t$ but it damps all oscillatory modes, an effect known as
+    {\it numerical dissipation}. The numerical waves lose amplitude over time
+    even though the true solution does not.
+    \item Crank--Nicolson is stable for every $\Delta t$ and neither
+    amplifies nor damps the modes, mimicking the behavior of the true solution.
+\end{itemize}
+These are precisely the behaviors of the energy that we observed in 
+\Cref{fig:wave-2d-theta-energy}.
+
+\begin{quote}
+    The wave equation is the prototypical example of a hyperbolic PDE.
+    For such problems, the choice of time integrator should be guided by
+    the location of the eigenvalues of the semi-discrete system on
+    the imaginary axis, rather than on the negative real axis as was the
+    case for the heat equation in Lecture 22.
+\end{quote}
+
+% \bibliographystyle{plainnat}
+% \bibliography{references}

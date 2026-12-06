@@ -229,7 +229,8 @@ machine precision by Crank--Nicolson, it decays to about $18\%$ of its
 initial value for backward Euler, and it grows by a factor of nearly $10^4$ 
 for forward Euler. Reducing $\Delta t$ slows down the growth of the energy 
 for forward Euler and its decay for backward Euler but does not 
-eliminate them. We will explain these observations in the next section. 
+eliminate them. We will explain these observations in Lecture 26, 
+where we analyze the stability of the $\theta$-method. 
 
 \begin{figure}[htp]
     \centering
@@ -249,106 +250,6 @@ eliminate them. We will explain these observations in the next section.
     in \Cref{fig:wave-2d-theta-snapshots}.}
     \label{fig:wave-2d-theta-energy}
 \end{figure}
-
-\section{Vectorization and stability of the $\theta$-method}
-
-To understand the behavior of the three methods in our experiments 
-we need to analyze the stability of the $\theta$-method for 
-\eqref{eq:l25:matrix-ODE}. This is easiest to do once we rewrite the 
-matrix ODE as a standard ODE system for a vector. 
-As in Lecture 24, we write $\ub(t) = \Vec(U(t))$ and
-$\vb(t) = \Vec(V(t))$ and use the identity \eqref{eq:l24:kronecker-identity}
-to obtain
-\begin{equation*}
-    \begin{gathered}
-    \Vec \left( \tilde D U I_{N+1} + I_{N+1} U \tilde D^\top \right) = L \ub, \\
-    L = I_{N+1} \otimes \tilde D + \tilde D \otimes I_{N+1}
-    \in \R^{(N+1)^2 \times (N+1)^2},
-    \end{gathered}
-\end{equation*}
-and so \eqref{eq:l25:matrix-ODE} becomes the standard linear ODE system
-\begin{equation}\label{eq:l25:vector-ODE}
-    \wb'(t) = B \wb(t), \qquad
-    \wb = \begin{bmatrix} \ub \\ \vb \end{bmatrix}, \qquad
-    B = \begin{bmatrix} 0 & I \\ L & 0 \end{bmatrix}, \qquad
-    \wb(0) = \begin{bmatrix} \Vec(C) \\ \Vec(D) \end{bmatrix}.
-\end{equation}
-Just like in Lecture 24 the matrix $L$, and therefore $B$, is very sparse. 
-Applied to \eqref{eq:l25:vector-ODE} the $\theta$-method reads 
-\begin{equation*}
-    \big( I - \theta \Delta t B \big) \wb^{k+1} =
-    \big( I + (1 - \theta) \Delta t B \big) \wb^k, 
-\end{equation*}
-and the first equation in \eqref{eq:l25:theta-sylvester} becomes the sparse 
-linear system 
-\begin{equation*}
-    \big( I - \theta^2 \Delta t^2 L \big) \ub^{k+1}
-    = \ub^k + \Delta t \vb^k + \theta (1 - \theta) \Delta t^2 L \ub^k. 
-\end{equation*}
-This gives an alternative implementation of the method: since the matrix 
-$I - \theta^2 \Delta t^2 L$ does not change from one step to the next, 
-it can be factored once with a sparse LU decomposition before time stepping 
-begins, and each time step then only requires a forward and backward 
-substitution. 
-
-To understand the stability of the method recall that applying the
-$\theta$-method to the test problem $w' = \lambda w$ gives
-$w^{k+1} = R(\lambda \Delta t) w^k$ with the stability function
-\begin{equation*}
-    R(z) = \frac{1 + (1 - \theta) z}{1 - \theta z}.
-\end{equation*}
-So we need to know the eigenvalues of $B$. If $L \qb = \mu \qb$ then
-\begin{equation*}
-    B \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
-    = \begin{bmatrix} \lambda \qb \\ \mu \qb \end{bmatrix}
-    = \lambda \begin{bmatrix} \qb \\ \lambda \qb \end{bmatrix}
-    \qquad \text{whenever} \qquad \lambda^2 = \mu.
-\end{equation*}
-Following our calculations in Lecture 22 one can show that the eigenvectors
-of $\tilde D$ are $(\cos(j \pi x_0), \dots, \cos(j \pi x_N))$ with
-eigenvalues $-\frac{4}{h^2} \sin^2 \left( \frac{j \pi h}{2} \right)$
-for $j = 0, \dots, N$. The eigenvalues of $L$ are
-sums of pairs of eigenvalues of $\tilde D$, and so they are all
-real and non-positive, $\mu \le 0$, with the most negative one equal to
-$-8/h^2$. Hence the eigenvalues of $B$ are
-$\lambda = \pm i \omega$ with $\omega = \sqrt{-\mu} \ge 0$, i.e., they lie on
-the imaginary axis. This is the discrete analogue of the fact that solutions
-of the wave equation oscillate without growing or decaying.
-Now a direct calculation shows
-\begin{equation*}
-    | R(i \omega \Delta t) |^2 =
-    \frac{1 + (1 - \theta)^2 \omega^2 \Delta t^2}{1 + \theta^2 \omega^2 \Delta t^2}
-    \quad
-    \begin{cases}
-        > 1 & \text{if } \theta < 1/2, \\
-        = 1 & \text{if } \theta = 1/2, \\
-        < 1 & \text{if } \theta > 1/2,
-    \end{cases}
-\end{equation*}
-for every $\omega > 0$. We conclude that:
-\begin{itemize}
-    \item Forward Euler, and in fact any $\theta < 1/2$, is unstable for
-    the wave equation {\it for every} $\Delta t > 0$: all oscillatory modes
-    are amplified at every step. Reducing $\Delta t$ only slows down the
-    growth.
-    \item Backward Euler, and any $\theta > 1/2$, is stable for every
-    $\Delta t$ but it damps all oscillatory modes, an effect known as
-    {\it numerical dissipation}. The numerical waves lose amplitude over time
-    even though the true solution does not.
-    \item Crank--Nicolson is stable for every $\Delta t$ and neither
-    amplifies nor damps the modes, mimicking the behavior of the true solution.
-\end{itemize}
-These are precisely the behaviors of the energy that we observed in 
-\Cref{fig:wave-2d-theta-energy}.
-
-\begin{quote}
-    The wave equation is the prototypical example of a hyperbolic PDE.
-    For such problems, the choice of time integrator should be guided by
-    the location of the eigenvalues of the semi-discrete system on
-    the imaginary axis, rather than on the negative real axis as was the
-    case for the heat equation in Lecture 22.
-\end{quote}
-
 
 % \bibliographystyle{plainnat}
 % \bibliography{references}

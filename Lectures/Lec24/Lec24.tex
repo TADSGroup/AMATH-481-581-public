@@ -146,101 +146,13 @@ our method is indeed convergent. The notebook
 confirms second order convergence for our 
 toy problem from last lecture.
 
-\section{Turning the Sylvester form into a single 
-system}
 While Sylvester solvers exist, they are often not the most 
 suitable choice for solving PDEs since our matrices 
 are very sparse and can have low-rank structures that 
 Sylvester solvers may not be able to take advantage of. 
-For this reason it is often preferred to try to turn 
-the system \eqref{eq:l24:Poisson-eqn-Sylvester-form} into a 
-standard system of equations of the form $A \ub = \fb$. We 
-can achieve this using a matrix product known as the 
-Kronecker product: given matrices $A \in \R^{p \times q}$ and 
-$B \in \R^{r \times s}$, their Kronecker product is the block matrix 
-\begin{equation*}
-    A \otimes B = 
-    \begin{bmatrix}
-        a_{11} B & a_{12} B & \cdots & a_{1q} B \\
-        a_{21} B & a_{22} B & \cdots & a_{2q} B \\
-        \vdots   & \vdots   & \ddots & \vdots   \\
-        a_{p1} B & a_{p2} B & \cdots & a_{pq} B
-    \end{bmatrix} \in \R^{pr \times qs}, 
-\end{equation*}
-i.e., the $(i,j)$-th block of $A \otimes B$ is the matrix $B$ scaled by 
-the entry $a_{ij}$ of $A$. For example, 
-\begin{equation*}
-    \begin{bmatrix}
-        1 & 2 \\ 3 & 4
-    \end{bmatrix}
-    \otimes 
-    \begin{bmatrix}
-        0 & 5 \\ 6 & 7
-    \end{bmatrix}
-    = 
-    \begin{bmatrix}
-        0  & 5  & 0  & 10 \\
-        6  & 7  & 12 & 14 \\
-        0  & 15 & 0  & 20 \\
-        18 & 21 & 24 & 28
-    \end{bmatrix}.
-\end{equation*}
-Notice that the Kronecker product is not commutative, i.e., 
-$A \otimes B \neq B \otimes A$ in general, although the two 
-matrices have the same size.
-
-The primary reason for our interest in this product 
-is the following very useful identity. Consider 
-$A, B$ as above and let $X \in \R^{q \times r}$ 
-be a third matrix. Then  
-\begin{equation}\label{eq:l24:kronecker-identity}
-    \Vec(A X B) = (B^\top \otimes A) \Vec(X),
-\end{equation}
-where $\Vec(X)$ denotes the vectorization of the matrix $X$ 
-by stacking its columns to obtain one long vector, 
-\begin{equation*}
-    \Vec(X) = (X_{1,1}, X_{2,1}, \dots, X_{q,1}, \, X_{1,2}, \dots, X_{q,2}, 
-    \, \dots, \, X_{1,r}, \dots, X_{q,r})^\top \in \R^{qr}.
-\end{equation*}
-That is, the first $q$ entries of $\Vec(X)$ are the first column of $X$, 
-the next $q$ entries are the second column, and so on, so that 
-$X_{i,j}$ is the $(i + (j-1)q)$-th entry of $\Vec(X)$. For example, 
-\begin{equation*}
-    \Vec \left( 
-    \begin{bmatrix}
-        1 & 2 \\ 3 & 4
-    \end{bmatrix} \right) 
-    = (1, 3, 2, 4)^\top. 
-\end{equation*}
-
-We can now rewrite \eqref{eq:l24:Poisson-eqn-Sylvester-form}
-as 
-\begin{equation*}
-    - \tilde D_y \tilde U I_{N+1}
-    - I_{M-1} \tilde U \tilde D_x^\top = \tilde F,
-\end{equation*}
-where $I_k$ denotes the $k \times k$ identity matrix. This, in turn, 
-we can rewrite using the identity \eqref{eq:l24:kronecker-identity} as 
-\begin{equation*}
-    \begin{aligned}
-    & - \Big( I_{N+1} \otimes \tilde D_y \Big)
-    \Vec(\tilde U) 
-    - \Big( \tilde D_x \otimes I_{M-1} \Big) 
-    \Vec(\tilde U)  \\ 
-    &= \underbrace{- \Big( I_{N+1} \otimes \tilde D_y 
-    +  \tilde D_x \otimes I_{M-1} \Big)}_{A} 
-    \underbrace{\Vec(\tilde U)}_{\tilde \ub}
-    = \underbrace{\Vec(\tilde F)}_{\tilde \fb} \\ 
-    & \Rightarrow \quad A \tilde \ub = \tilde \fb.
-    \end{aligned}
-\end{equation*}
-The resulting new matrix equation is completely equivalent to 
-the Sylvester problem but is now in standard form. Additionally, 
-since the $\tilde D_x, \tilde D_y$ are sparse 
-then the $A$ matrix is also very sparse and so we can 
-solve the linear system using efficient sparse or 
-iterative solvers. A demo comparison can be found in 
-the companion notebook 
-\texttt{poisson\_2d\_vectorized}.
+In Lecture 26 we will see how to rewrite 
+\eqref{eq:l24:Poisson-eqn-Sylvester-form} as a standard sparse 
+linear system of the form $A \ub = \fb$ using Kronecker products, 
+and compare the performance of various solvers for it. 
 % \bibliographystyle{plainnat}
 % \bibliography{references}
