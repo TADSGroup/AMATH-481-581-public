@@ -1,4 +1,235 @@
-\chapter{Advanced topic: the finite volume method}
+\chapter{Survey of ansatz methods for PDEs}
+
+In this lecture we give a brief survey of ansatz methods for PDEs. The ideas behind 
+such methods are familiar from the BVP setting and involve similar calculations 
+and setups except in higher dimensions. For an introduction to spectral methods 
+see \cite{trefethen2000spectral} and see \cite{braess2001finite} 
+for a mathematical treatment or \cite{zienkiewicz2013finite} for a 
+more hands-on treatment.
+
+As a prototypical example we will consider the Poisson equation once more, 
+\begin{equation}\label{eq:l27:Poisson-strongform}
+    \begin{aligned}
+        - \nabla^2 u &= f, && \text{in }\Omega, \\
+        u &= 0, && \text{on }\partial \Omega,
+    \end{aligned}
+\end{equation}
+where $\Omega \subseteq \R^2$ is a bounded open set whose boundary $\partial \Omega$ 
+is Lipschitz (i.e., locally, it is the graph of a Lipschitz function); see \Cref{fig:l27:domain}.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[scale=0.9]{./Lectures/Lec27/poisson_domain_general.pdf}
+    \caption{A generic domain $\Omega$ for the Poisson problem 
+    \eqref{eq:l27:Poisson-strongform}. The PDE is imposed in the interior 
+    of $\Omega$ (shaded) and the Dirichlet boundary condition on 
+    $\partial \Omega$ (blue). The arrows show the outward unit normal 
+    vector $n(x)$ at a few points $x \in \partial \Omega$.}
+    \label{fig:l27:domain}
+\end{figure}
+Very much like the case of 
+BVPs, we can work with the PDE above or we can work with its weak form. In particular, 
+multiplying the PDE by a test function $v$ and integrating by parts (i.e., using Green's 
+first identity) we get 
+\begin{equation*}
+    \int_\Omega (- \nabla^2 u) v \, dx =
+    \int_\Omega \nabla u \cdot \nabla v \, dx - 
+    \int_{\partial \Omega} v \, \nabla u \cdot n \; dS, 
+\end{equation*}
+where $n(x)$ is the outward unit normal vector to the boundary $\partial \Omega$. 
+Very much as in the case of BVPs, if we assume that $v =0$ on $\partial \Omega$, 
+then the boundary term will vanish and we end up with the weak form 
+\begin{equation}\label{eq:l27:Poisson-weakform}
+    \int_\Omega \nabla u \cdot \nabla v \; dx = \int_\Omega f v \; dx, 
+\end{equation}
+where we take $v$ to be appropriate test functions for which 
+$\int_\Omega \left( |v|^2 + |\nabla v|^2 \right) dx < +\infty$ and $v = 0$ on 
+$\partial \Omega$. Formally, we write $v \in H^1_0(\Omega)$ 
+to denote this set of test functions; $H^1_0(\Omega)$ is an example of 
+what are called Sobolev spaces in PDEs and numerical analysis. Two typical examples of such test functions are 
+shown in \Cref{fig:l27:test-functions}.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[scale=1.15]{./Lectures/Lec27/poisson_domain_test_functions.pdf}
+    \caption{Examples of test functions $v$ for the weak form 
+    \eqref{eq:l27:Poisson-weakform}, drawn as surfaces over $\Omega$ 
+    and both vanishing on $\partial \Omega$: a smooth bump whose support 
+    (dashed circle) lies inside $\Omega$, and a tent function $\phi_j$ 
+    that equals one at the node $x_j$ of a triangular mesh, is linear on 
+    each triangle, and vanishes outside the patch of six triangles 
+    sharing $x_j$.}
+    \label{fig:l27:test-functions}
+\end{figure}
+
+\section{Spectral methods}
+In settings where the domain $\Omega$ is simple, for example a 
+rectangular domain, we can often solve PDEs such as \eqref{eq:l27:Poisson-strongform}
+very efficiently using spectral methods. For example, take 
+$\Omega = (0, \pi)^2$ and observe that the Fourier sine functions 
+\begin{equation*}
+    \psi_{m,n}(x, y) = \sin(m x) \sin(n y), \qquad m, n = 1, 2, \dots,
+\end{equation*}
+satisfy the boundary conditions, i.e., $\psi_{m,n} = 0$ on $\partial \Omega$, and 
+moreover, 
+\begin{equation*}
+   - \nabla^2 \psi_{m,n} = (m^2 + n^2 ) \psi_{m,n},   
+\end{equation*}
+in other words, these functions are precisely the eigenfunctions of $-\nabla^2$ 
+(with zero Dirichlet boundary conditions) and correspond to the eigenvalues $m^2 + n^2$. Thus, if we write 
+\begin{equation}\label{eq:l27:truncated-sum}
+    u(x,y) = \sum_{m,n = 1}^N c_{m,n} \psi_{m,n}(x, y), 
+    \quad \text{and} \quad 
+    f(x, y) = \sum_{m, n = 1}^N f_{m,n} \psi_{m,n}(x, y),
+\end{equation}
+and plug back into \eqref{eq:l27:Poisson-strongform} we obtain 
+\begin{equation*}
+  \sum_{m,n = 1}^N (m^2 + n^2) c_{m,n} \psi_{m,n} = \sum_{m,n = 1}^N f_{m,n} \psi_{m,n}.
+\end{equation*}
+Since the $\psi_{m,n}$ are linearly independent (in fact orthogonal), we can 
+match the coefficients on both sides to get 
+\begin{equation*}
+  (m^2 + n^2) c_{m,n} = f_{m,n} \quad \Rightarrow \quad 
+  c_{m,n} = \frac{f_{m,n}}{m^2 + n^2}. 
+\end{equation*}
+Notice that computing the $c_{m,n}$ is nearly trivial and so our main computational 
+cost in this setting is in computing the basis coefficients of the right hand side, 
+the $f_{m,n}$'s. On rectangular domains this can be done very efficiently, 
+using fast Fourier (sine) transforms, in $\mathcal{O}(N^2 \log N)$ operations, i.e., 
+nearly linear in the number of unknowns $N^2$. On top of that, 
+if the solution $u$ is indeed smooth, then the numerical approximation 
+given by the truncated sum in \eqref{eq:l27:truncated-sum} converges very 
+quickly, leading to a numerical method that is fast and accurate at the same time. 
+This is why on simple domains and for smooth problems, spectral methods 
+are really hard to beat. 
+
+We demonstrate both of these properties in \Cref{fig:l27:spectral}, using the 
+companion notebook \texttt{poisson\_2d\_spectral.ipynb}. There we take the 
+smooth manufactured solution $u(x,y) = g(x) g(y)$ with 
+$g(x) = \sin(x) / (1.2 - \cos(x))$, compute $f = - \nabla^2 u$, and sample $f$ 
+on the uniform grid $x_j = j \pi / (N+1)$, $y_k = k \pi/(N+1)$ for $j, k = 1, \dots, N$. 
+On this grid, mapping between the values of $f$ and the coefficients $f_{m,n}$ 
+(and between the $c_{m,n}$ and the values of $u$) is precisely a two dimensional 
+discrete sine transform, so the entire solver consists of a forward transform, 
+a division by $m^2 + n^2$, and an inverse transform. 
+The error decays exponentially in $N$ and reaches machine precision 
+at $N \approx 55$, while a second order finite difference method would still 
+have an error of order $10^{-3}$ at $N = 80$. At the same time, the run time 
+follows the $\mathcal{O}(N^2 \log N)$ scaling, and problems with more than 
+$10^7$ unknowns are solved in under a second.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.49\textwidth]{./Lectures/Lec27/poisson_spectral_convergence.png}\hfill
+    \includegraphics[width=0.49\textwidth]{./Lectures/Lec27/poisson_spectral_timing.png}
+    \caption{The spectral method for the Poisson problem on $\Omega = (0, \pi)^2$. 
+    (Left) Maximum error on the grid versus the number of modes $N$ in each 
+    direction, compared to the $\mathcal{O}(N^{-2})$ rate of a second order 
+    finite difference method. (Right) Run time versus $N$, compared to 
+    $\mathcal{O}(N^2 \log N)$ and $\mathcal{O}(N^2)$ reference lines.}
+    \label{fig:l27:spectral}
+\end{figure}
+
+\section{Finite element methods}
+For irregular problems such as generic domains or 
+solutions that are not very smooth we often 
+use a finite element method, which is the extension 
+of the method we discussed for BVPs in Lecture 20. 
+Now consider once more a generic domain such as the one shown in 
+\Cref{fig:l27:domain} and consider a set of mesh points in 
+this domain, some in the interior and some on the boundary; 
+see \Cref{fig:l27:triangulation}. 
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[height=6.4cm]{./Lectures/Lec27/poisson_domain_mesh.pdf}\hspace{0.8cm}
+    \includegraphics[height=6.4cm]{./Lectures/Lec27/poisson_domain_mesh_tent.pdf}
+    \caption{(Left) A cartoon of a triangular finite element mesh on the domain 
+    $\Omega$ of \Cref{fig:l27:domain} with $13$ mesh points, $9$ on the 
+    boundary $\partial \Omega$ (blue) and $4$ in the interior (black), and 
+    $15$ triangles (elements). One element $T_k$ and one interior node $\xb_j$ 
+    are highlighted. Notice that the mesh only approximates $\Omega$: the 
+    curved boundary is replaced by a polygon. (Right) The same mesh viewed 
+    in 3D together with the tent function $\phi_j$ associated with the node 
+    $\xb_j$: $\phi_j$ is linear on each triangle, equal to one at $\xb_j$ and 
+    zero at all other nodes, so it is supported on the patch of triangles 
+    that share the node $\xb_j$.}
+    \label{fig:l27:triangulation}
+\end{figure}
+
+From here on we use bold face letters to denote points in $\R^2$, e.g., 
+$\xb = (x, y)$ and $\xb_n = (x_n, y_n)$, to distinguish them from the scalar 
+coordinates $x$ and $y$; the same convention is used in 
+\Cref{fig:l27:triangulation}. 
+Let $\{\xb_n \}_{n=0}^N$ be a collection of 
+nodes on $\overline{\Omega}$ and let $\mathcal{I} \subset \{0, \dots , N\}$ 
+be the collection of interior nodes, i.e., nodes that are not on the 
+boundary $\partial \Omega$. We can then define basis functions 
+$\{ \phi_i \}_{i \in \mathcal{I}}$ so that 
+\begin{equation*}
+    \phi_i(\xb_n) = \left\{ 
+    \begin{aligned}
+        & 1  && \text{if } i = n \\ 
+        & 0  && \text{otherwise}. 
+    \end{aligned}
+    \right. 
+    \qquad \text{for } n =0, \dots, N.
+\end{equation*}
+If we ask for the $\phi_i$'s to be linear on each triangle of the mesh we get, precisely, 
+the extension of the hat functions from Lecture 20 to the 2D case; see 
+also \Cref{fig:l27:triangulation}. We can now write 
+\begin{equation*}
+    \hat{u}(\xb) = \sum_{i \in \mathcal{I}} c_i \phi_i(\xb),
+\end{equation*}
+with the goal of computing the coefficients $c_i$. Note that all of our 
+basis functions are zero at the boundary nodes by definition, so that $\hat u$ 
+automatically satisfies the Dirichlet boundary condition (more precisely, $\hat u$ 
+vanishes on the polygonal boundary of the mesh, which approximates $\partial \Omega$). 
+Substituting this form into the weak equation \eqref{eq:l27:Poisson-weakform} 
+and choosing $v = \phi_j$ for each $j \in \mathcal{I}$ we obtain the system of 
+equations 
+\begin{equation*}
+    \sum_{i \in \mathcal{I}} c_i \int_\Omega \nabla \phi_i \cdot  \nabla \phi_j \; d \xb
+    = \int_\Omega f \phi_j \; d \xb, \qquad j \in \mathcal{I}.
+\end{equation*}
+As in the 1D case, this is nothing but a linear system 
+\begin{equation*}
+    A \cb = \fb, 
+\end{equation*}
+where $\cb = (c_i)_{i \in \mathcal{I}}$ and $\fb = (f_i)_{i \in \mathcal{I}}$ with 
+$f_i = \int_\Omega f \phi_i \; d \xb$. Thus, to compute the coefficients 
+$\cb$ we just need to compute the entries $f_i$ as well as 
+\begin{equation*}
+    A_{ij} = \int_\Omega \nabla \phi_i \cdot  \nabla \phi_j \; d \xb.
+\end{equation*}
+Most of the computational effort in setting up a finite element method 
+goes into this step. Noticing that each $\phi_i$ is zero outside of the few 
+triangles that share the node $\xb_i$, 
+we break $\Omega$ into the set of triangles $\{T_k\}_{k =1}^K$ 
+that are formed by our mesh points; see \Cref{fig:l27:triangulation}. 
+Now let $\mathcal{K}(i,j) \subset \{1, \dots, K\}$ be the index set of triangles 
+on which both $\phi_i$ and $\phi_j$ are nonzero; then 
+\begin{equation*}
+    A_{ij} = \sum_{k \in \mathcal{K}(i,j)} \int_{T_k} 
+    \nabla \phi_i \cdot \nabla \phi_j \; d \xb.
+\end{equation*}
+The set $\mathcal{K}(i,j)$ is empty unless $i = j$ (in which case it is the 
+patch of triangles sharing $\xb_i$) or the nodes $\xb_i$ and 
+$\xb_j$ are connected by an edge of the mesh (in which case it contains the 
+at most two triangles sharing that edge). Hence, $A$ is sparse and we only need to compute the integrals 
+that correspond to its nonzero entries. 
+
+The rest of the work is in book keeping of the non-zero indices and finally
+computing the requisite integrals above. For piecewise linear $\phi_i$'s 
+the integrals are easy since $\nabla \phi_i$ are constant over each 
+triangle. For more complex settings, such as nonlinear bases, we 
+can use quadrature rules such as Gauss's rule after a change of coordinates. 
+Once the matrix $A$ and right hand side vector $\fb$ are computed, 
+we proceed to solve the linear system. Due to the arbitrary ordering of 
+the resulting matrix $A$, we cannot typically take advantage of 
+algorithms such as trigiagonal solves. Instead we often use 
+sparse iterative solvers such as CG or GMRES. 
+
 
 
 \bibliographystyle{plainnat}

@@ -1,0 +1,20 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \input{domain_common.tikz}
+    % interior: where the PDE holds
+    \fill[gray!15] \domainpath;
+    \node[align=center] at (0,0.1) {$-\nabla^2 u = f$\\[2pt] \small in $\Omega$};
+    \node at (-1.0,1.1) {\large $\Omega$};
+    % Dirichlet boundary
+    \draw[line width=2.4pt, dir] \domainpath;
+    \node[dir, anchor=north] at (-0.3,-2.6) {$u = 0$ on $\partial\Omega$ \ (Dirichlet)};
+    \node[dir] at (-2.55,-0.9) {$\partial\Omega$};
+    % outward unit normals
+    \normalat{20}{0.9}{right}
+    \normalat{110}{0.9}{above}
+    \normalat{215}{0.9}{left}
+\end{tikzpicture}
+\end{document}

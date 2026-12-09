@@ -1,0 +1,62 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\begin{document}
+\begin{tikzpicture}
+    % same domain as poisson_domain_general.tex (polar curve r(t), t in degrees)
+    \def\Rad{2.2}
+    \colorlet{dir}{blue!80!black}
+    \colorlet{tf}{orange!90!black}
+    % bump centre/radius and tent node/patch radius
+    \def\bx{-0.95}\def\by{0.3}\def\ba{0.62}
+    \def\tx{0.9}\def\ty{-0.55}\def\hr{0.65}
+    \def\H{1.1}  % peak height of both test functions
+    \begin{axis}[
+        view={-20}{40},
+        axis lines=none,
+        unit vector ratio*=1 1 1,
+        width=10cm,
+        xmin=-2.6, xmax=2.6, ymin=-2.6, ymax=2.6, zmin=0, zmax=2,
+        clip=false,
+        colormap={tf}{color=(orange!12) color=(orange!60) color=(orange!90!black)},
+        declare function={
+            rr(\t) = \Rad*(1 + 0.15*cos(3*\t) + 0.08*sin(2*\t));
+            % radius of a regular hexagon (vertex at angle 0) in direction t
+            hexr(\t) = cos(30)/cos(mod(\t,60) - 30);
+        },
+    ]
+        % ---- the domain Omega in the plane z = 0 ----
+        \addplot3[draw=none, fill=gray!15, domain=0:360, samples=241, samples y=1]
+            ({rr(x)*cos(x)}, {rr(x)*sin(x)}, 0) -- cycle;
+        \addplot3[dir, line width=2.4pt, domain=0:360, samples=241, samples y=1]
+            ({rr(x)*cos(x)}, {rr(x)*sin(x)}, 0);
+
+        % ---- tent function: six planar facets over the triangle patch ----
+        % facets drawn back to front for the chosen view; shade = simple lighting
+        \foreach \a/\sh in {60/25,0/35,120/45,300/60,180/75,240/90} {
+            \edef\temp{\noexpand\addplot3[fill=orange!\sh!white, draw=tf!80!black, line width=0.6pt,
+                line join=round, samples y=1] coordinates
+                {(\tx,\ty,\H) (\tx+\hr*cos(\a),\ty+\hr*sin(\a),0) (\tx+\hr*cos(\a+60),\ty+\hr*sin(\a+60),0)} -- cycle;}
+            \temp
+        }
+
+        % ---- smooth bump (1 - r^2/a^2)^3 ----
+        \addplot3[tf, densely dashed, thick, domain=0:360, samples=73, samples y=1]
+            ({\bx + \ba*cos(x)}, {\by + \ba*sin(x)}, 0);
+        \addplot3[surf, shader=faceted interp, faceted color=tf!80!black, line width=0.2pt,
+                  point meta=z, domain=0:1, y domain=0:360, samples=10, samples y=25, z buffer=sort]
+            ({\bx + x*\ba*cos(y)}, {\by + x*\ba*sin(y)}, {\H*(1-x^2)^3});
+
+        % ---- labels ----
+        \node at (axis cs:-0.3,-1.2,0) {\large $\Omega$};
+        \node[dir, anchor=north] at (axis cs:0.2,-2.55,0) {$v = 0$ on $\partial\Omega$};
+        \node[tf, font=\small, align=center, anchor=south] (bl) at (axis cs:\bx-0.5,\by,\H+0.6)
+            {smooth bump\\$\operatorname{supp} v \subset \Omega$};
+        \draw[tf, thin] (bl.south) -- (axis cs:\bx,\by,\H+0.03);
+        \node[tf, font=\small, align=center, anchor=south] (tl) at (axis cs:\tx+0.5,\ty,\H+0.6)
+            {tent function $v = \phi_j$\\peak at the node $x_j$};
+        \draw[tf, thin] (tl.south) -- (axis cs:\tx,\ty,\H+0.03);
+    \end{axis}
+\end{tikzpicture}
+\end{document}

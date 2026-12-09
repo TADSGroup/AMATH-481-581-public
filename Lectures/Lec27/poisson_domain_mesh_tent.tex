@@ -1,0 +1,74 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\begin{document}
+% The mesh of poisson_domain_mesh.tex seen in 3D, with the tent (hat) function
+% phi_j of the interior node x_j = p9 drawn over its patch of triangles.
+% Facet order and shading were computed for view={-20}{40}.
+\begin{tikzpicture}
+    \def\Rad{2.2}
+    \def\H{1.4}
+    \colorlet{dir}{blue!80!black}
+    \colorlet{tf}{orange!90!black}
+    \begin{axis}[
+        view={-20}{40},
+        axis lines=none,
+        unit vector ratio*=1 1 1,
+        width=10cm,
+        xmin=-2.6, xmax=2.6, ymin=-2.6, ymax=2.6, zmin=0, zmax=2,
+        clip=false,
+        declare function={rr(\t) = \Rad*(1 + 0.15*cos(3*\t) + 0.08*sin(2*\t));},
+    ]
+        % the true domain Omega in the plane z = 0
+        \addplot3[draw=none, fill=gray!15, domain=0:360, samples=241, samples y=1]
+            ({rr(x)*cos(x)}, {rr(x)*sin(x)}, 0) -- cycle;
+        \addplot3[dir!35, line width=2.4pt, domain=0:360, samples=241, samples y=1]
+            ({rr(x)*cos(x)}, {rr(x)*sin(x)}, 0);
+        % mesh triangles on the floor (supp phi_j shaded darker)
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(0.616,-1.692,0) (1.773,-1.024,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-1.486,1.771,0) (-0.6,0.75,0) (0.0,2.2,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.6,0.75,0) (-0.75,-0.55,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(0.9,0.35,0) (-0.6,0.75,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(0.9,0.35,0) (1.773,-1.024,0) (2.507,0.442,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(1.773,-1.024,0) (0.9,0.35,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.6,0.75,0) (0.9,0.35,0) (0.0,2.2,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.889,-2.442,0) (-0.75,-0.55,0) (-2.037,-1.176,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.889,-2.442,0) (0.616,-1.692,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.75,-0.55,0) (-0.889,-2.442,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-0.75,-0.55,0) (-1.826,0.322,0) (-2.037,-1.176,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-1.826,0.322,0) (-0.75,-0.55,0) (-0.6,0.75,0)} -- cycle;
+        \addplot3[fill=orange!10, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(-1.486,1.771,0) (-1.826,0.322,0) (-0.6,0.75,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(1.342,1.599,0) (0.9,0.35,0) (2.507,0.442,0)} -- cycle;
+        \addplot3[fill=orange!30, draw=orange!80!black, line width=0.5pt, line join=round, samples y=1] coordinates {(0.9,0.35,0) (1.342,1.599,0) (0.0,2.2,0)} -- cycle;
+        % mesh nodes, drawn before the tent so that it covers the ones behind it
+        \fill[dir] (axis cs:2.507,0.442,0) circle (1.6pt);
+        \fill[dir] (axis cs:1.342,1.599,0) circle (1.6pt);
+        \fill[dir] (axis cs:0.0,2.2,0) circle (1.6pt);
+        \fill[dir] (axis cs:-1.486,1.771,0) circle (1.6pt);
+        \fill[dir] (axis cs:-1.826,0.322,0) circle (1.6pt);
+        \fill[dir] (axis cs:-2.037,-1.176,0) circle (1.6pt);
+        \fill[dir] (axis cs:-0.889,-2.442,0) circle (1.6pt);
+        \fill[dir] (axis cs:0.616,-1.692,0) circle (1.6pt);
+        \fill[dir] (axis cs:1.773,-1.024,0) circle (1.6pt);
+        \fill[black] (axis cs:-0.6,0.75,0) circle (1.6pt);
+        \fill[black] (axis cs:-0.75,-0.55,0) circle (1.6pt);
+        \fill[black] (axis cs:0.35,-0.85,0) circle (1.6pt);
+        % tent phi_j: one planar facet per triangle of the patch, back to front
+        \addplot3[fill=orange!85!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (1.342,1.599,0) (0.0,2.2,0)} -- cycle;
+        \addplot3[fill=orange!87!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (1.342,1.599,0) (2.507,0.442,0)} -- cycle;
+        \addplot3[fill=orange!51!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (-0.6,0.75,0) (0.0,2.2,0)} -- cycle;
+        \addplot3[fill=orange!54!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (1.773,-1.024,0) (2.507,0.442,0)} -- cycle;
+        \addplot3[fill=orange!33!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (-0.6,0.75,0) (0.35,-0.85,0)} -- cycle;
+        \addplot3[fill=orange!29!white, fill opacity=0.55, draw=orange!80!black, line width=0.7pt, line join=round, samples y=1] coordinates {(0.9,0.35,\H) (1.773,-1.024,0) (0.35,-0.85,0)} -- cycle;
+        % the node x_j, lifted to the tip of the tent
+        \fill[black] (axis cs:0.9,0.35,\H) circle (1.6pt);
+        % labels
+        \node[tf, font=\small, align=center, anchor=south] (tl) at (axis cs:0.9,0.35,\H+1.2)
+            {$\phi_j$: equal to $1$ at $\mathbf{x}_j$,\\ $0$ at all other nodes};
+        \draw[tf, thin] (tl.south) -- (axis cs:0.9,0.35,\H+0.03);
+        \node[font=\small, anchor=west] at (axis cs:0.9,0.35,\H) {\ $\mathbf{x}_j$};
+        \node at (axis cs:2.6,1.9,0) {\large $\Omega$};
+    \end{axis}
+\end{tikzpicture}
+\end{document}

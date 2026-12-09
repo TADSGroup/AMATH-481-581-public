@@ -1,0 +1,44 @@
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[>=Stealth]
+    \input{domain_common.tikz}
+    % 13 mesh points: p0--p8 on the boundary, p9--p12 in the interior,
+    % triangulated (Delaunay) into 15 triangles
+    \coordinate (p0) at (2.507,0.442);
+    \coordinate (p1) at (1.342,1.599);
+    \coordinate (p2) at (0.000,2.200);
+    \coordinate (p3) at (-1.486,1.771);
+    \coordinate (p4) at (-1.826,0.322);
+    \coordinate (p5) at (-2.037,-1.176);
+    \coordinate (p6) at (-0.889,-2.442);
+    \coordinate (p7) at (0.616,-1.692);
+    \coordinate (p8) at (1.773,-1.024);
+    \coordinate (p9) at (0.900,0.350);
+    \coordinate (p10) at (-0.600,0.750);
+    \coordinate (p11) at (-0.750,-0.550);
+    \coordinate (p12) at (0.350,-0.850);
+    % triangles
+    \def\tris{7/8/12,3/10/2,10/11/12,9/10/12,9/8/0,8/9/12,10/9/2,6/11/5,6/7/12,11/6/12,11/4/5,4/11/10,3/4/10,1/9/0,9/1/2}
+    \def\nb{8}\def\nlast{12}
+    % the true domain Omega
+    \fill[gray!15] \domainpath;
+    \draw[line width=2.4pt, dir!35] \domainpath;
+    % triangles of the mesh
+    \foreach \a/\b/\c in \tris
+        \filldraw[fill=orange!12, draw=orange!80!black, line width=0.8pt, line join=round]
+            (p\a) -- (p\b) -- (p\c) -- cycle;
+    % highlight one element
+    \filldraw[fill=orange!45, draw=orange!80!black, line width=0.8pt, line join=round]
+        (p9) -- (p10) -- (p12) -- cycle;
+    \node[font=\small] at (barycentric cs:p9=1,p10=1,p12=1) {$T_k$};
+    % nodes
+    \foreach \i in {0,...,\nb} \fill[dir] (p\i) circle (2.4pt);
+    \foreach \i in {9,...,\nlast} \fill[black] (p\i) circle (2.4pt);
+    \node[font=\small, anchor=south west, inner sep=2pt] at ([shift={(0.05,0.05)}]p9) {$\mathbf{x}_j$};
+    % labels
+    \node at (-0.2,2.75) {\large $\Omega$};
+    \node[dir, anchor=north] at (-0.3,-2.6) {$\partial\Omega$};
+\end{tikzpicture}
+\end{document}

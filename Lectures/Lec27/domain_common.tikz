@@ -1,0 +1,19 @@
+% shared definition of the generic domain Omega (polar curve r(t), t in degrees)
+\def\Rad{2.2}
+\tikzset{declare function={
+    rr(\t) = \Rad*(1 + 0.15*cos(3*\t) + 0.08*sin(2*\t));
+    drr(\t) = \Rad*(-0.45*sin(3*\t) + 0.16*cos(2*\t));
+}}
+\colorlet{dir}{blue!80!black}
+\newcommand{\domainpath}{plot[variable=\t, domain=0:360, samples=241, smooth]
+    ({rr(\t)*cos(\t)}, {rr(\t)*sin(\t)}) -- cycle}
+% outward unit normal at angle #1, drawn with length #2; optional label #3
+\newcommand{\normalat}[3]{%
+    \pgfmathsetmacro{\px}{rr(#1)*cos(#1)}%
+    \pgfmathsetmacro{\py}{rr(#1)*sin(#1)}%
+    \pgfmathsetmacro{\tx}{drr(#1)*cos(#1) - rr(#1)*sin(#1)}%
+    \pgfmathsetmacro{\ty}{drr(#1)*sin(#1) + rr(#1)*cos(#1)}%
+    \pgfmathsetmacro{\tn}{sqrt(\tx*\tx + \ty*\ty)}%
+    \draw[->, thick] (\px,\py) -- ++({#2*\ty/\tn}, {-#2*\tx/\tn}) node[#3] {$n(x)$};
+    \fill (\px,\py) circle (1.3pt);
+}
